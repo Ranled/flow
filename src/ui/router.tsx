@@ -1,5 +1,5 @@
-import { Capacitor } from '@capacitor/core';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { getAppHomePath, isStandaloneOrNativeApp } from '../core/appEnv';
 import { AppShell } from './shell/AppShell';
 import { HomeRoute } from './routes/home';
 import { AddFlowRoute } from './routes/add';
@@ -18,12 +18,7 @@ import { SettingsRoute } from './routes/settings';
 import { WelcomeRoute } from './routes/welcome';
 import { LandingRoute } from './routes/landing';
 
-const isStandalonePwa =
-  typeof window !== 'undefined' &&
-  (((window.navigator as Navigator & { standalone?: boolean }).standalone === true) ||
-    window.matchMedia('(display-mode: standalone)').matches);
-
-const isNativeApp = Capacitor.isNativePlatform() || isStandalonePwa;
+const isNativeApp = isStandaloneOrNativeApp();
 
 export const router = createBrowserRouter([
   { path: '/welcome', element: <WelcomeRoute /> },
@@ -49,5 +44,5 @@ export const router = createBrowserRouter([
       { path: '/settings', element: <SettingsRoute /> },
     ],
   },
-  { path: '*', element: <Navigate to="/" replace /> },
+  { path: '*', element: <Navigate to={getAppHomePath()} replace /> },
 ]);

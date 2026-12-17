@@ -16,13 +16,13 @@ import {
   Sparkles,
   Wallet,
 } from 'lucide-react';
+import { getAppHomePath, isStandaloneOrNativeApp } from '../../core/appEnv';
 import { SWATCH_VARS } from '../../core/constants';
 import type { ThemeMode } from '../../core/types';
 import { useFlowStore } from '../../state/useFlowStore';
 import { PHONE_PORTAL_ID } from '../components/BottomSheet';
 import { BusinessSelector } from '../components/BusinessSelector';
 import { ToastHost } from '../components/ToastHost';
-import { FlowPortrait } from '../mascot/FlowPortrait';
 import { DesktopSidebar } from './DesktopSidebar';
 import {
   FLOW_INTRO_REPLAY_EVENT,
@@ -39,7 +39,7 @@ import styles from './AppShell.module.css';
 type ShellViewMode = 'phone' | 'full';
 
 const VIEW_MODE_STORAGE_KEY = 'flow:view-mode';
-const TOUR_DONE_SESSION_KEY = 'flow:tour-done';
+const TOUR_DONE_STORAGE_KEY = 'flow:tour-done:v1';
 export const FLOW_TOUR_START_EVENT = 'flow:start-tour';
 
 export function triggerFlowTourStart(): void {
@@ -49,7 +49,7 @@ export function triggerFlowTourStart(): void {
 
 function hasTourFinished(): boolean {
   try {
-    return window.sessionStorage.getItem(TOUR_DONE_SESSION_KEY) === '1';
+    return window.localStorage.getItem(TOUR_DONE_STORAGE_KEY) === '1';
   } catch {
     return false;
   }
@@ -57,20 +57,10 @@ function hasTourFinished(): boolean {
 
 function markTourFinished(): void {
   try {
-    window.sessionStorage.setItem(TOUR_DONE_SESSION_KEY, '1');
+    window.localStorage.setItem(TOUR_DONE_STORAGE_KEY, '1');
   } catch {
-    // Ignore sessionStorage errors.
+    // Ignore storage errors.
   }
-}
-
-function isStandaloneMobileApp(): boolean {
-  if (typeof window === 'undefined') return false;
-  if (Capacitor.isNativePlatform()) return true;
-  const nav = window.navigator as Navigator & { standalone?: boolean };
-  return (
-    nav.standalone === true ||
-    window.matchMedia('(display-mode: standalone)').matches
-  );
 }
 
 function readInitialViewMode(): ShellViewMode {
@@ -95,8 +85,8 @@ interface QuickRoute {
 const QUICK_ROUTES: QuickRoute[] = [
   {
     label: 'Home',
-    to: '/',
-    match: (p) => p === '/',
+    to: getAppHomePath(),
+    match: (p) => p === '/' || p === '/home',
     icon: Home,
   },
   {
@@ -208,11 +198,19 @@ export function AppShell() {
   const navigate = useNavigate();
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
+  const activeWorkspace = useFlowStore((s) => s.snapshot.activeWorkspace);
+  const businesses = useFlowStore((s) => s.snapshot.businesses);
+  const activeBusinessId = useFlowStore((s) => s.snapshot.activeBusinessId);
+  const rawTheme = useFlowStore((s) => s.snapshot.preferences.theme);
+  const onboarded = useFlowStore((s) => s.snapshot.preferences.onboarded);
+  const setTheme = useFlowStore((s) => s.setTheme);
+  const setWorkspace = useFlowStore((s) => s.setWorkspace);
+
   const [viewMode, setViewMode] = useState<ShellViewMode>(readInitialViewMode);
   const [introOpen, setIntroOpen] = useState<boolean>(() => !hasIntroPlayed());
   const [introReplayKey, setIntroReplayKey] = useState<number>(0);
   const [tourActive, setTourActive] = useState<boolean>(false);
-  const isStandaloneApp = isStandaloneMobileApp();
+  const isStandaloneApp = isStandaloneOrNativeApp();
   const isNativeAndroid = Capacitor.isNativePlatform();
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -221,15 +219,29 @@ export function AppShell() {
   });
 
   const handleIntroComplete = useCallback(() => {
-    const firstRun = !hasIntroPlayed();
     markIntroPlayed();
     setIntroOpen(false);
-    if (firstRun && !hasTourFinished()) {
-      window.setTimeout(() => {
-        setTourActive(true);
-      }, 220);
+    if (!onboarded) {
+      navigate('/welcome', { replace: true });
     }
-  }, []);
+  }, [onboarded, navigate]);
+
+  // First-time users who finished/skipped intro always go through Onboarding -> Setup before Home.
+  useEffect(() => {
+    if (!onboarded && !introOpen) {
+      navigate('/welcome', { replace: true });
+    }
+  }, [onboarded, introOpen, navigate]);
+
+  // After finishing Setup and arriving on Home for the first time, launch the interactive Spotlight Tour once.
+  useEffect(() => {
+    if (!onboarded || introOpen || tourActive || hasTourFinished()) return;
+    if (pathname !== '/' && pathname !== '/home') return;
+    const timer = window.setTimeout(() => {
+      setTourActive(true);
+    }, 360);
+    return () => window.clearTimeout(timer);
+  }, [onboarded, introOpen, tourActive, pathname]);
 
   const handleReplayIntro = useCallback(() => {
     setTourActive(false);
@@ -258,14 +270,6 @@ export function AppShell() {
       window.removeEventListener(FLOW_TOUR_START_EVENT, onTourStart);
     };
   }, [handleReplayIntro, handleStartTour]);
-
-  const activeWorkspace = useFlowStore((s) => s.snapshot.activeWorkspace);
-  const businesses = useFlowStore((s) => s.snapshot.businesses);
-  const activeBusinessId = useFlowStore((s) => s.snapshot.activeBusinessId);
-  const rawTheme = useFlowStore((s) => s.snapshot.preferences.theme);
-  const appIconId = useFlowStore((s) => s.snapshot.mascotPrefs.appIconId);
-  const setTheme = useFlowStore((s) => s.setTheme);
-  const setWorkspace = useFlowStore((s) => s.setWorkspace);
 
   const activeTheme: ThemeMode = rawTheme === 'monochrome' ? 'monochrome' : 'default';
 
@@ -353,6 +357,7 @@ export function AppShell() {
           onComplete={handleIntroComplete}
           onReplayIntro={handleReplayIntro}
           variant="mobile"
+          ctaLabel={onboarded ? 'Enter FLOW' : 'Get started'}
         />
         <FlowSpotlightTour
           active={tourActive}
@@ -385,6 +390,7 @@ export function AppShell() {
           onComplete={handleIntroComplete}
           onReplayIntro={handleReplayIntro}
           variant="full"
+          ctaLabel={onboarded ? 'Enter FLOW' : 'Get started'}
         />
         <FlowSpotlightTour
           active={tourActive}
@@ -438,6 +444,7 @@ export function AppShell() {
                   onComplete={handleIntroComplete}
                   onReplayIntro={handleReplayIntro}
                   variant="phone"
+                  ctaLabel={onboarded ? 'Enter FLOW' : 'Get started'}
                 />
                 <FlowSpotlightTour
                   active={tourActive}
@@ -458,7 +465,17 @@ export function AppShell() {
         <aside className={styles.controlsPanel} aria-label="FLOW stage controls">
           <div className={styles.brandHeader}>
             <div className={styles.brandIdentity}>
-              <FlowPortrait suitId={appIconId} size="sm" shape="rounded" bordered />
+              <img
+                src="/logo.png"
+                alt=""
+                width={38}
+                height={38}
+                style={{
+                  borderRadius: '11px',
+                  objectFit: 'contain',
+                  filter: 'var(--mascot-filter)',
+                }}
+              />
               <div className={styles.brandText}>
                 <span className={styles.brandName}>FLOW</span>
                 <span className={styles.brandTagline}>Pocket ledger preview</span>

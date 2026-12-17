@@ -1,3 +1,4 @@
+import { createDefaultAquariumState } from './aquarium';
 import { CURRENCIES, DEFAULT_CURRENCY, DEFAULT_SUIT_ID, SUIT_CATALOG } from './constants';
 import { daysAgoIso } from './dateUtils';
 import type {
@@ -768,14 +769,58 @@ export function createSeedSnapshot(refDate: Date = new Date()): FlowSnapshot {
   };
 }
 
+export interface FreshSetupOptions {
+  businessName?: string;
+  theme?: ThemeMode;
+  fishName?: string;
+}
+
+/**
+ * Brand-new first-launch snapshot with ZERO demo data, ZERO wallets, ZERO transactions,
+ * and `onboarded: false` so every first-time user starts from scratch:
+ * Intro -> Onboarding -> Setup -> Home.
+ */
+export function createBlankInitialSnapshot(): FlowSnapshot {
+  return {
+    version: 1,
+    activeWorkspace: 'personal',
+    businesses: [],
+    activeBusinessId: '',
+    preferences: {
+      currency: DEFAULT_CURRENCY,
+      theme: 'default',
+      privacyEnabled: false,
+      privacyStyle: 'blur',
+      onboarded: false,
+      demoMode: false,
+    },
+    mascotPrefs: {
+      defaultSuitId: DEFAULT_SUIT_ID,
+      appIconId: DEFAULT_SUIT_ID,
+      autoTailor: true,
+      boopCount: 0,
+    },
+    wallets: [],
+    categories: [],
+    transactions: [],
+    guards: [],
+    goals: [],
+    aquarium: createDefaultAquariumState(),
+  };
+}
+
 export function createFreshSnapshot(
   currency: CurrencyCode,
   workspace: WorkspaceScope,
   walletName: string,
   initialMinor: number,
+  options?: FreshSetupOptions,
 ): FlowSnapshot {
   const cleanName = walletName.trim() || (workspace === 'business' ? 'Operating Bank' : 'Everyday Wallet');
   const otherWorkspace: WorkspaceScope = workspace === 'personal' ? 'business' : 'personal';
+  const cleanBizName = options?.businessName?.trim() || 'My business';
+  const theme = normalizeTheme(options?.theme ?? 'default');
+  const cleanFishName = options?.fishName?.trim().slice(0, 22) || 'Flow';
 
   const primaryWallet: Wallet = {
     id: `w-${workspace === 'business' ? 'b' : 'p'}-main`,
@@ -797,14 +842,20 @@ export function createFreshSnapshot(
     isDefault: true,
   };
 
+  const baseAquarium = createDefaultAquariumState();
+  baseAquarium.fish[0] = {
+    ...baseAquarium.fish[0],
+    name: cleanFishName,
+  };
+
   return {
     version: 1,
     activeWorkspace: workspace,
-    businesses: [{ id: FRESH_BUSINESS_ID, name: 'My business', swatch: 'slate' }],
+    businesses: [{ id: FRESH_BUSINESS_ID, name: cleanBizName, swatch: 'slate' }],
     activeBusinessId: FRESH_BUSINESS_ID,
     preferences: {
       currency,
-      theme: 'default',
+      theme,
       privacyEnabled: false,
       privacyStyle: 'blur',
       onboarded: true,
@@ -821,6 +872,7 @@ export function createFreshSnapshot(
     transactions: [],
     guards: [],
     goals: [],
+    aquarium: baseAquarium,
   };
 }
 
@@ -906,7 +958,13 @@ export function normalizeSnapshot(raw: RawFlowSnapshot): FlowSnapshot {
     : [];
   let legacyDemo = false;
 
-  if (businesses.length === 0) {
+  const isBlankPreOnboarding =
+    !preferences.onboarded &&
+    businesses.length === 0 &&
+    wallets.length === 0 &&
+    transactions.length === 0;
+
+  if (businesses.length === 0 && !isBlankPreOnboarding) {
     legacyDemo = preferences.demoMode;
     businesses = legacyDemo
       ? [createSeedBusinesses()[0]]
@@ -918,7 +976,7 @@ export function normalizeSnapshot(raw: RawFlowSnapshot): FlowSnapshot {
     swatch: isCategorySwatch(biz.swatch) ? biz.swatch : 'slate',
   }));
 
-  const defaultId = businesses[0].id;
+  const defaultId = businesses[0]?.id ?? '';
   const stamp = <T extends { workspace: WorkspaceScope; businessId?: string }>(items: T[]): T[] =>
     items.map((item) => {
       if (item.workspace !== 'business') {

@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import styles from './FlowSplashIntro.module.css';
 
-export const FLOW_INTRO_SESSION_KEY = 'flow:intro-played';
+export const FLOW_INTRO_STORAGE_KEY = 'flow:intro-played:v1';
+export const FLOW_INTRO_SESSION_KEY = FLOW_INTRO_STORAGE_KEY;
 export const FLOW_INTRO_REPLAY_EVENT = 'flow:replay-intro';
 
-const AUTO_FADE_DELAY_MS = 5400;
+const AUTO_FADE_DELAY_MS = 5800;
 const AUTO_FADE_REDUCED_DELAY_MS = 2800;
 const EXIT_DURATION_MS = 420;
 const EXIT_REDUCED_DURATION_MS = 180;
@@ -13,7 +14,7 @@ const EXIT_REDUCED_DURATION_MS = 180;
 export function hasIntroPlayed(): boolean {
   if (typeof window === 'undefined') return true;
   try {
-    return window.sessionStorage.getItem(FLOW_INTRO_SESSION_KEY) === '1';
+    return window.localStorage.getItem(FLOW_INTRO_STORAGE_KEY) === '1';
   } catch {
     return false;
   }
@@ -22,9 +23,18 @@ export function hasIntroPlayed(): boolean {
 export function markIntroPlayed(): void {
   if (typeof window === 'undefined') return;
   try {
-    window.sessionStorage.setItem(FLOW_INTRO_SESSION_KEY, '1');
+    window.localStorage.setItem(FLOW_INTRO_STORAGE_KEY, '1');
   } catch {
     // Ignore storage failures in private browsing.
+  }
+}
+
+export function resetIntroPlayed(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(FLOW_INTRO_STORAGE_KEY);
+  } catch {
+    // Ignore storage failures.
   }
 }
 
@@ -38,6 +48,7 @@ export interface FlowSplashIntroProps {
   onComplete: () => void;
   onReplayIntro?: () => void;
   variant?: 'phone' | 'full' | 'mobile';
+  ctaLabel?: string;
 }
 
 const SIDE_BUBBLES = [
@@ -91,6 +102,7 @@ export function FlowSplashIntro({
   open,
   onComplete,
   variant = 'phone',
+  ctaLabel = 'Enter FLOW',
 }: FlowSplashIntroProps) {
   const [exiting, setExiting] = useState(false);
   const completedRef = useRef(false);
@@ -237,7 +249,10 @@ export function FlowSplashIntro({
 
       {/* BAND 2: Protected Typography & CTA Zone (100% overlap-free!) */}
       <div className={styles.textBand}>
-        <span className={styles.wordmark}>FLOW</span>
+        <div className={styles.brandWordmarkRow}>
+          <img src="/logo.png" alt="" className={styles.brandLogoMark} width={34} height={34} />
+          <span className={styles.wordmark}>FLOW</span>
+        </div>
         <span className={styles.subtitle}>Money Tracker</span>
         <p className={styles.tagline}>
           Where, when, and how your money flows
@@ -245,7 +260,7 @@ export function FlowSplashIntro({
 
         <div className={styles.enterBtnWrap}>
           <button type="button" className={styles.enterBtn} onClick={dismiss}>
-            <span>Enter FLOW</span>
+            <span>{ctaLabel}</span>
             <ArrowRight size={15} strokeWidth={1.6} aria-hidden="true" />
           </button>
         </div>

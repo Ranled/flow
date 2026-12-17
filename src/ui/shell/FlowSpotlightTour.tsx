@@ -8,6 +8,7 @@ import {
   type ComponentType,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { getAppHomePath } from '../../core/appEnv';
 import {
   ArrowLeftRight,
   Check,
@@ -387,8 +388,9 @@ export function FlowSpotlightTour({
         img.src = src;
       }
 
-      if (location.pathname !== '/') {
-        navigate('/');
+      const homePath = getAppHomePath();
+      if (location.pathname !== homePath) {
+        navigate(homePath);
       }
     }
     wasActiveRef.current = active;

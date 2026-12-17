@@ -422,15 +422,31 @@
   gap: 3px;
 }
 
+.brandWordmarkRow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  animation: textRiseIn 480ms var(--ease-out) 1.68s forwards;
+}
+
+.brandLogoMark {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  border-radius: 9px;
+  filter: var(--mascot-filter);
+  box-shadow: var(--shadow-sm);
+}
+
 .wordmark {
   font-size: 38px;
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1.04;
   color: var(--text-primary);
-  opacity: 0;
-  transform: translate3d(0, 12px, 0);
-  animation: textRiseIn 480ms var(--ease-out) 1.68s forwards;
 }
 
 .subtitle {

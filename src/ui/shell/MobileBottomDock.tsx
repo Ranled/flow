@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { BarChart3, Home, List, Plus, Wallet } from 'lucide-react';
+import { getAppHomePath } from '../../core/appEnv';
 import styles from './MobileBottomDock.module.css';
 
 export interface MobileBottomDockProps {
@@ -8,8 +9,9 @@ export interface MobileBottomDockProps {
 
 export function MobileBottomDock({ inPhoneMockup = false }: MobileBottomDockProps) {
   const { pathname } = useLocation();
+  const homePath = getAppHomePath();
 
-  const isHome = pathname === '/';
+  const isHome = pathname === '/' || pathname === '/home';
   const isActivity =
     pathname.startsWith('/activity') || pathname.startsWith('/summary');
   const isWallets =
@@ -28,7 +30,7 @@ export function MobileBottomDock({ inPhoneMockup = false }: MobileBottomDockProp
     >
       <div className={styles.inner}>
         <Link
-          to="/"
+          to={homePath}
           className={[styles.tab, isHome ? styles.tabActive : '']
             .filter(Boolean)
             .join(' ')}

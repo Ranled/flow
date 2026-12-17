@@ -8,15 +8,17 @@ function upsertLink(rel: string, imageUrl: string, type?: string): void {
   if (!link) {
     link = document.createElement('link');
     link.rel = rel;
-    if (type) link.type = type;
     document.head.appendChild(link);
   }
+  if (type) link.type = type;
   link.href = imageUrl;
 }
 
 export const webAppIcon: AppIconAdapter = {
   setAppIcon(_suitId: SuitId, imageUrl: string): void {
-    upsertLink('icon', imageUrl, 'image/jpeg');
-    upsertLink('apple-touch-icon', imageUrl);
+    const mime = imageUrl.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+    upsertLink('icon', imageUrl, mime);
+    const appleUrl = imageUrl === '/logo.png' ? '/icons/apple-touch-icon.png' : imageUrl;
+    upsertLink('apple-touch-icon', appleUrl);
   },
 };

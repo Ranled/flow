@@ -17,11 +17,11 @@ import {
   Wallet,
   type LucideProps,
 } from 'lucide-react';
+import { getAppHomePath } from '../../core/appEnv';
 import { useFlowStore } from '../../state/useFlowStore';
 import { BusinessSelector } from '../components/BusinessSelector';
 import { PrivacyToggle } from '../components/PrivacyToggle';
 import { WorkspaceSwitcher } from '../components/WorkspaceSwitcher';
-import { FlowPortrait } from '../mascot/FlowPortrait';
 import styles from './DesktopSidebar.module.css';
 
 interface NavItem {
@@ -33,10 +33,10 @@ interface NavItem {
 
 const PRIMARY_ITEMS: NavItem[] = [
   {
-    to: '/',
+    to: getAppHomePath(),
     label: 'Home',
     icon: Home,
-    match: (p) => p === '/',
+    match: (p) => p === '/' || p === '/home',
   },
   {
     to: '/activity',
@@ -115,7 +115,7 @@ export interface DesktopSidebarProps {
 
 export function DesktopSidebar({ onSwitchToPhone }: DesktopSidebarProps) {
   const { pathname } = useLocation();
-  const appIconId = useFlowStore((s) => s.snapshot.mascotPrefs.appIconId);
+  const homePath = getAppHomePath();
   const activeWorkspace = useFlowStore((s) => s.snapshot.activeWorkspace);
   const theme = useFlowStore((s) => s.snapshot.preferences.theme);
   const setTheme = useFlowStore((s) => s.setTheme);
@@ -125,8 +125,14 @@ export function DesktopSidebar({ onSwitchToPhone }: DesktopSidebarProps) {
   return (
     <aside className={styles.sidebar} aria-label="Sidebar navigation">
       <div className={styles.brandRow}>
-        <Link to="/" className={styles.brandLink} aria-label="FLOW Home">
-          <FlowPortrait suitId={appIconId} size="xs" shape="rounded" bordered={false} />
+        <Link to={homePath} className={styles.brandLink} aria-label="FLOW Home">
+          <img
+            src="/logo.png"
+            alt=""
+            width={28}
+            height={28}
+            style={{ borderRadius: '8px', objectFit: 'contain', filter: 'var(--mascot-filter)' }}
+          />
           <span className={styles.wordmark}>FLOW</span>
         </Link>
         <div className={styles.desktopOnly}>

@@ -128,6 +128,7 @@ export function SettingsRoute() {
   const deleteCategory = useFlowStore((s) => s.deleteCategory);
   const importSnapshot = useFlowStore((s) => s.importSnapshot);
   const resetDemo = useFlowStore((s) => s.resetDemo);
+  const wipeToScratch = useFlowStore((s) => s.wipeToScratch);
   const showToast = useFlowStore((s) => s.showToast);
 
   const activeWorkspace = snapshot.activeWorkspace;
@@ -156,6 +157,7 @@ export function SettingsRoute() {
 
   const [restoreError, setRestoreError] = useState('');
   const [resetSheetOpen, setResetSheetOpen] = useState(false);
+  const [scratchSheetOpen, setScratchSheetOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -322,6 +324,12 @@ export function SettingsRoute() {
   const handleConfirmResetDemo = () => {
     resetDemo();
     setResetSheetOpen(false);
+  };
+
+  const handleConfirmWipeScratch = () => {
+    wipeToScratch();
+    setScratchSheetOpen(false);
+    navigate('/welcome', { replace: true });
   };
 
   return (
@@ -1021,18 +1029,35 @@ export function SettingsRoute() {
 
           <div className={styles.dataRow}>
             <div className={styles.dataCopy}>
-              <span className={styles.dataTitle}>Reset PHP demo data</span>
+              <span className={styles.dataTitle}>Start over from scratch</span>
               <span className={styles.dataDesc}>
-                Restore Site Works Co., Brew &amp; Bake Kiosk, and Personal demo
+                Clear all saved data and restart from Intro &rarr; Onboarding &rarr; Setup
               </span>
             </div>
             <button
               type="button"
               className={styles.btnDanger}
+              onClick={() => setScratchSheetOpen(true)}
+            >
+              <RotateCcw size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Wipe all data</span>
+            </button>
+          </div>
+
+          <div className={styles.dataRow}>
+            <div className={styles.dataCopy}>
+              <span className={styles.dataTitle}>Load sample PHP demo</span>
+              <span className={styles.dataDesc}>
+                Optional sample data (Site Works Co., Brew &amp; Bake Kiosk, Personal)
+              </span>
+            </div>
+            <button
+              type="button"
+              className={styles.btnSecondary}
               onClick={() => setResetSheetOpen(true)}
             >
               <RotateCcw size={15} strokeWidth={1.5} aria-hidden="true" />
-              <span>Reset demo</span>
+              <span>Load demo</span>
             </button>
           </div>
 
@@ -1090,10 +1115,37 @@ export function SettingsRoute() {
       </section>
 
       <BottomSheet
+        open={scratchSheetOpen}
+        onClose={() => setScratchSheetOpen(false)}
+        title="Start over from scratch"
+        subtitle="Clears every wallet, transaction, goal, and setting on this device"
+        footer={
+          <div className={styles.sheetFooter}>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={() => setScratchSheetOpen(false)}
+            >
+              Cancel
+            </button>
+            <button type="button" className={styles.btnDanger} onClick={handleConfirmWipeScratch}>
+              <RotateCcw size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Wipe everything</span>
+            </button>
+          </div>
+        }
+      >
+        <p className={styles.confirmCopy}>
+          All saved local data will be deleted and FLOW will restart from the very beginning
+          (Intro &rarr; Onboarding &rarr; Setup). Download a JSON backup first if you want a copy.
+        </p>
+      </BottomSheet>
+
+      <BottomSheet
         open={resetSheetOpen}
         onClose={() => setResetSheetOpen(false)}
-        title="Reset PHP demo data"
-        subtitle="Your current local changes will be replaced with the seeded demo ledgers"
+        title="Load sample PHP demo"
+        subtitle="Your current local changes will be replaced with the sample demo ledgers"
         footer={
           <div className={styles.sheetFooter}>
             <button

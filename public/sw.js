@@ -1,7 +1,10 @@
-const CACHE_NAME = 'flow-pwa-v1';
+const CACHE_NAME = 'flow-pwa-v2';
 const CORE_SHELL = [
   '/',
+  '/home',
+  '/welcome',
   '/index.html',
+  '/logo.png',
   '/manifest.webmanifest',
   '/icons/apple-touch-icon.png',
   '/icons/icon-192.png',

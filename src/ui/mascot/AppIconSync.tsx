@@ -13,6 +13,10 @@ export function AppIconSync() {
   const theme = normalizeThemeValue(rawTheme);
 
   useEffect(() => {
+    if (appIconId === DEFAULT_SUIT_ID) {
+      webAppIcon.setAppIcon(appIconId, '/logo.png');
+      return;
+    }
     const suit = SUIT_CATALOG[appIconId] ?? SUIT_CATALOG[DEFAULT_SUIT_ID];
     if (suit) {
       webAppIcon.setAppIcon(suit.id, suit.imageUrl);

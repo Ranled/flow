@@ -5,10 +5,12 @@ import { LEGACY_BUSINESS_ID, matchesScope } from '../core/ledger';
 import { buildFishRecord, createDefaultAquariumState } from '../core/aquarium';
 import { formatMoney } from '../core/moneyFormat';
 import {
+  createBlankInitialSnapshot,
   createFreshSnapshot,
   createSeedSnapshot,
   normalizeSnapshot,
   normalizeTheme,
+  type FreshSetupOptions,
 } from '../core/seedData';
 import type {
   BudgetGuard,
@@ -113,11 +115,13 @@ export interface FlowStoreState {
 
   importSnapshot: (snapshot: FlowSnapshot) => void;
   resetDemo: () => void;
+  wipeToScratch: () => void;
   startFresh: (
     currency: CurrencyCode,
     workspace: WorkspaceScope,
     walletName: string,
     initialMinor: number,
+    options?: FreshSetupOptions,
   ) => void;
 }
 
@@ -216,7 +220,7 @@ function assertWorkspaceConsistency(
 }
 
 export const useFlowStore = create<FlowStoreState>((set, get) => ({
-  snapshot: createSeedSnapshot(),
+  snapshot: createBlankInitialSnapshot(),
   hydrated: false,
   selectedIds: [],
   selectMode: false,
@@ -235,9 +239,12 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
         selectMode: false,
       });
     } else {
-      const seeded = get().snapshot;
-      set({ hydrated: true });
-      persistSnapshot(seeded);
+      set({
+        snapshot: createBlankInitialSnapshot(),
+        hydrated: true,
+        selectedIds: [],
+        selectMode: false,
+      });
     }
   },
 
@@ -1088,19 +1095,40 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
     persistSnapshot(seeded);
   },
 
+  wipeToScratch() {
+    lastDeletedRecord = null;
+    const blank = createBlankInitialSnapshot();
+    set({
+      snapshot: blank,
+      selectedIds: [],
+      selectMode: false,
+      toast: null,
+    });
+    void activeStorageAdapter.clear().catch(() => undefined);
+    try {
+      window.localStorage.removeItem('flow:intro-played:v1');
+      window.localStorage.removeItem('flow:tour-done:v1');
+      window.sessionStorage.removeItem('flow:intro-played');
+      window.sessionStorage.removeItem('flow:tour-done');
+    } catch {
+      // Ignore storage restrictions.
+    }
+  },
+
   startFresh(
     currency: CurrencyCode,
     workspace: WorkspaceScope,
     walletName: string,
     initialMinor: number,
+    options?: FreshSetupOptions,
   ) {
     lastDeletedRecord = null;
-    const fresh = createFreshSnapshot(currency, workspace, walletName, initialMinor);
+    const fresh = createFreshSnapshot(currency, workspace, walletName, initialMinor, options);
     set({
       snapshot: fresh,
       selectedIds: [],
       selectMode: false,
-      toast: nextToast('Fresh ledger ready', false),
+      toast: nextToast('Your FLOW ledger is ready', false),
     });
     persistSnapshot(fresh);
   },

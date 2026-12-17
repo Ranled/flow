@@ -48,6 +48,7 @@ import {
 import { computeMascotMood, resolveActiveSuit } from '../mascotEngine';
 import { formatMoney, formatMoneyParts, parseMajorToMinor } from '../moneyFormat';
 import {
+  createBlankInitialSnapshot,
   createSeedSnapshot,
   KIOSK_BUSINESS_ID,
   normalizeSnapshot,
@@ -785,5 +786,82 @@ describe('Flow Aquarium pet engine (wealth rarity, skinny/dead states, feeding &
     expect(rehydrated.aquarium?.totalFeeds).toBe(1);
     const parsedBackup = parseBackupJson(serializeBackupJson(rehydrated));
     expect(parsedBackup?.aquarium?.fish[0].name).toBe('Goldie');
+  });
+});
+
+describe('From-scratch first launch & persistent user storage', () => {
+  it('starts completely blank on first open, saves setup + transactions, and restores on reload', async () => {
+    let savedJson: string | null = null;
+    const memoryAdapter = {
+      async load() {
+        return savedJson ? parseBackupJson(savedJson) : null;
+      },
+      async save(snapshot: ReturnType<typeof createBlankInitialSnapshot>) {
+        savedJson = serializeBackupJson(snapshot);
+      },
+      async clear() {
+        savedJson = null;
+      },
+    };
+
+    // 1. Brand-new device (empty storage) -> zero demo data, onboarded === false
+    await useFlowStore.getState().hydrate(memoryAdapter);
+    const initial = useFlowStore.getState().snapshot;
+    expect(initial.preferences.onboarded).toBe(false);
+    expect(initial.preferences.demoMode).toBe(false);
+    expect(initial.wallets).toHaveLength(0);
+    expect(initial.transactions).toHaveLength(0);
+    expect(initial.goals).toHaveLength(0);
+    expect(initial.guards).toHaveLength(0);
+    expect(initial.businesses).toHaveLength(0);
+
+    // 2. Complete onboarding setup from scratch
+    useFlowStore.getState().startFresh('PHP', 'personal', 'My Cash', 150_000, {
+      businessName: 'Raian Studio',
+      theme: 'monochrome',
+      fishName: 'Koi',
+    });
+
+    const afterSetup = useFlowStore.getState().snapshot;
+    expect(afterSetup.preferences.onboarded).toBe(true);
+    expect(afterSetup.preferences.demoMode).toBe(false);
+    expect(afterSetup.preferences.theme).toBe('monochrome');
+    expect(afterSetup.transactions).toHaveLength(0);
+    expect(afterSetup.aquarium?.fish[0].name).toBe('Koi');
+    expect(afterSetup.businesses[0].name).toBe('Raian Studio');
+
+    const wallet = getWorkspaceWallets(afterSetup.wallets, 'personal')[0];
+    const foodCat = getWorkspaceCategories(afterSetup.categories, 'personal', 'expense')[0];
+    expect(wallet.name).toBe('My Cash');
+    expect(wallet.initialBalanceMinor).toBe(150_000);
+
+    // 3. Log a real user transaction
+    useFlowStore.getState().addTransaction({
+      type: 'expense',
+      amountMinor: 25_000,
+      walletId: wallet.id,
+      categoryId: foodCat.id,
+      merchant: 'Morning Coffee',
+      note: 'Iced americano',
+    });
+
+    // 4. Simulate full app reload by wiping in-memory state and re-hydrating from storage
+    useFlowStore.setState({ snapshot: createBlankInitialSnapshot(), hydrated: false });
+    await useFlowStore.getState().hydrate(memoryAdapter);
+
+    const reloaded = useFlowStore.getState().snapshot;
+    expect(reloaded.preferences.onboarded).toBe(true);
+    expect(reloaded.preferences.theme).toBe('monochrome');
+    expect(reloaded.transactions).toHaveLength(1);
+    expect(reloaded.transactions[0].merchant).toBe('Morning Coffee');
+    expect(reloaded.aquarium?.fish[0].name).toBe('Koi');
+    expect(computeTotalBalance(reloaded.wallets, reloaded.transactions, 'personal')).toBe(125_000);
+
+    // 5. Wipe to scratch resets cleanly back to empty un-onboarded state
+    useFlowStore.getState().wipeToScratch();
+    const wiped = useFlowStore.getState().snapshot;
+    expect(wiped.preferences.onboarded).toBe(false);
+    expect(wiped.wallets).toHaveLength(0);
+    expect(wiped.transactions).toHaveLength(0);
   });
 });

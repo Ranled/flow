@@ -807,6 +807,36 @@ body.is-landing {
   color: var(--color-muted);
 }
 
+.flow-landing .install-platform-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-landing-control);
+  border: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper-2);
+}
+
+.flow-landing .install-platform-tab {
+  min-height: 36px;
+  padding: 0 var(--space-md);
+  border: none;
+  border-radius: calc(var(--radius-landing-control) - 3px);
+  background: transparent;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-micro) var(--ease-landing-out),
+    color var(--dur-micro) var(--ease-landing-out);
+}
+
+.flow-landing .install-platform-tab.is-active {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
 .flow-landing .install-offer__body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 340px);

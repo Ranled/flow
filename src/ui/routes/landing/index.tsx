@@ -10,7 +10,9 @@ import homeMonoImg from './assets/home-monochrome-phone.png';
 import './LandingRoute.css';
 
 const APK_DOWNLOAD_URL = 'https://github.com/Ranled/flow/raw/main/FLOW-Money-Tracker.apk';
-const APK_INSPECT_URL = 'https://github.com/Ranled/flow/blob/main/FLOW-Money-Tracker.apk';
+const IOS_IPA_DOWNLOAD_URL =
+  'https://github.com/Ranled/flow/releases/download/latest/FLOW-Money-Tracker.ipa';
+const RELEASES_INSPECT_URL = 'https://github.com/Ranled/flow/releases/tag/latest';
 const GITHUB_PROFILE_URL = 'https://github.com/Ranled';
 const GITHUB_REPO_URL = 'https://github.com/Ranled/flow';
 const CREATOR_EMAIL = 'vallejoraianlee@gmail.com';
@@ -177,6 +179,7 @@ function DownloadIcon() {
 
 export function LandingRoute() {
   const [activeTabId, setActiveTabId] = useState<string>(STAGE_TABS[0].id);
+  const [installPlatform, setInstallPlatform] = useState<'android' | 'ios'>('android');
   const [retracted, setRetracted] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -242,13 +245,13 @@ export function LandingRoute() {
         Skip to content
       </a>
 
-      <div className="notice-banner" role="region" aria-label="Android APK status">
+      <div className="notice-banner" role="region" aria-label="Mobile release status">
         <div className="container notice-banner__inner">
           <div className="notice-banner__copy">
-            <span className="tag tag--in">Ready</span>
+            <span className="tag tag--in">Updated</span>
             <span>
-              FLOW Android APK
-              <span className="notice-banner__detail"> for Android 8.0 or newer</span>
+              FLOW for Android (APK) &amp; iOS (IPA)
+              <span className="notice-banner__detail"> · Starts clean from scratch with local device storage</span>
             </span>
           </div>
           <a className="notice-banner__link" href="#install">
@@ -271,7 +274,7 @@ export function LandingRoute() {
                   <a href="#workflow">Screens</a>
                 </li>
                 <li>
-                  <a href="#specs">APK specs</a>
+                  <a href="#specs">App specs</a>
                 </li>
                 <li>
                   <a href="#creator">Credits</a>
@@ -279,12 +282,8 @@ export function LandingRoute() {
               </ul>
             </nav>
 
-            <a
-              className="btn btn--quiet btn--nav"
-              href={APK_DOWNLOAD_URL}
-              download="FLOW-Money-Tracker.apk"
-            >
-              Download APK
+            <a className="btn btn--quiet btn--nav" href="#install">
+              Get FLOW
             </a>
           </div>
         </div>
@@ -299,25 +298,27 @@ export function LandingRoute() {
                 Track every peso, keep businesses separate.
               </h1>
               <p className="lead hero__lead">
-                Offline Android APK for personal wallets, separate businesses, and local Flow AI.
+                Offline Android APK &amp; iOS app for personal wallets, separate businesses, and
+                local Flow AI — starting clean from scratch on first open.
               </p>
 
-              <div className="apk-counter" aria-label="Android APK download counter">
+              <div className="apk-counter" aria-label="Android and iOS download counter">
                 <div className="apk-counter__head">
-                  <span className="apk-counter__file">FLOW-Money-Tracker.apk</span>
-                  <span className="tag tag--in">Signed APK</span>
+                  <span className="apk-counter__file">Android APK &amp; iOS IPA</span>
+                  <span className="tag tag--in">v1.1 Offline</span>
                 </div>
 
                 <dl className="apk-counter__meta">
                   <div>
-                    <dt>Size and platform</dt>
+                    <dt>Platforms</dt>
                     <dd>
-                      <span className="mono-val">16.1&nbsp;MB</span>, Android 8.0+
+                      Android <span className="mono-val">8.0+</span> · iOS{' '}
+                      <span className="mono-val">16+</span>
                     </dd>
                   </div>
                   <div>
-                    <dt>Creator</dt>
-                    <dd>Raian Lee D. Vallejo</dd>
+                    <dt>First open</dt>
+                    <dd>Zero demo data · Saved locally</dd>
                   </div>
                 </dl>
 
@@ -330,8 +331,16 @@ export function LandingRoute() {
                     <DownloadIcon />
                     Download APK
                   </a>
-                  <a className="btn btn--quiet" href="#install">
-                    How to install
+                  <a
+                    className="btn btn--quiet"
+                    href={IOS_IPA_DOWNLOAD_URL}
+                    download="FLOW-Money-Tracker.ipa"
+                  >
+                    <DownloadIcon />
+                    Download iOS (.ipa)
+                  </a>
+                  <a className="btn btn--quiet" href="/home">
+                    Try web app
                   </a>
                 </div>
               </div>
@@ -542,13 +551,14 @@ export function LandingRoute() {
           </div>
         </section>
 
-        {/* Stage 3.0: Table of signed offline APK specs */}
+        {/* Stage 3.0: Table of offline mobile specs */}
         <section id="specs" className="stage-specs" aria-labelledby="specs-heading">
           <div className="container">
             <div className="section-head">
-              <h2 id="specs-heading">3.0 Signed offline APK specs</h2>
+              <h2 id="specs-heading">3.0 Offline mobile build specs</h2>
               <p className="lead section-head__lead">
-                Direct Android installation with local device ownership.
+                Native Android APK, native iOS IPA, and full-screen iPhone Safari web app with
+                persistent on-device storage.
               </p>
             </div>
 
@@ -563,27 +573,37 @@ export function LandingRoute() {
               </thead>
               <tbody>
                 <tr>
-                  <td>Package</td>
+                  <td>Android APK</td>
                   <td>
-                    Signed APK (<span className="mono-val">com.raianvallejo.flow</span>)
+                    Direct install (<span className="mono-val">com.raianvallejo.flow</span>)
                   </td>
-                  <td className="mono-val">16.1&nbsp;MB</td>
+                  <td className="mono-val">Android 8.0+</td>
                   <td>
                     <span className="tag tag--in">Ready</span>
                   </td>
                 </tr>
                 <tr>
-                  <td>Android</td>
-                  <td>Edge-to-edge UI and Back button</td>
-                  <td className="mono-val">8.0+</td>
+                  <td>iOS IPA</td>
                   <td>
-                    <span className="tag tag--in">Supported</span>
+                    Native Capacitor package (<span className="mono-val">FLOW-Money-Tracker.ipa</span>)
+                  </td>
+                  <td className="mono-val">iOS 16+</td>
+                  <td>
+                    <span className="tag tag--in">Ready</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>First open</td>
+                  <td>Intro &rarr; Onboarding &rarr; Setup &rarr; Home (zero pre-filled data)</td>
+                  <td>From scratch</td>
+                  <td>
+                    <span className="tag tag--in">Included</span>
                   </td>
                 </tr>
                 <tr>
                   <td>Storage</td>
-                  <td>Local ledger, JSON and CSV export</td>
-                  <td>Offline</td>
+                  <td>Dual local persistence (localStorage + IndexedDB), JSON &amp; CSV export</td>
+                  <td>100% Offline</td>
                   <td>
                     <span className="tag tag--in">Included</span>
                   </td>
@@ -678,34 +698,91 @@ export function LandingRoute() {
         <section id="install" className="stage-install" aria-labelledby="install-heading">
           <div className="container">
             <div className="install-offer__top">
-              <h2 id="install-heading">5.0 Install FLOW on Android</h2>
-              <span className="install-offer__meta">Direct Android installer</span>
+              <h2 id="install-heading">5.0 Install FLOW on Android or iOS</h2>
+              <div className="install-platform-tabs" role="tablist" aria-label="Install platform">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={installPlatform === 'android'}
+                  className={`install-platform-tab${installPlatform === 'android' ? ' is-active' : ''}`}
+                  onClick={() => setInstallPlatform('android')}
+                >
+                  Android APK
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={installPlatform === 'ios'}
+                  className={`install-platform-tab${installPlatform === 'ios' ? ' is-active' : ''}`}
+                  onClick={() => setInstallPlatform('ios')}
+                >
+                  iOS (.ipa &amp; iPhone)
+                </button>
+              </div>
             </div>
 
             <div className="install-offer__body">
               <div>
-                <ol className="install-steps">
-                  <li>
-                    <div>
-                      <h3>Download the APK</h3>
-                      <p>
-                        Save <span className="mono-val">FLOW-Money-Tracker.apk</span> to your Android phone.
-                      </p>
-                    </div>
-                  </li>
-                  <li>
-                    <div>
-                      <h3>Approve install</h3>
-                      <p>Open the file and allow your browser or Files app to install it.</p>
-                    </div>
-                  </li>
-                  <li>
-                    <div>
-                      <h3>Open your ledger</h3>
-                      <p>Choose Personal or Business and start tracking offline immediately.</p>
-                    </div>
-                  </li>
-                </ol>
+                {installPlatform === 'android' ? (
+                  <ol className="install-steps">
+                    <li>
+                      <div>
+                        <h3>Download the APK</h3>
+                        <p>
+                          Save <span className="mono-val">FLOW-Money-Tracker.apk</span> directly to
+                          your Android phone.
+                        </p>
+                      </div>
+                    </li>
+                    <li>
+                      <div>
+                        <h3>Approve install</h3>
+                        <p>Open the APK file and allow your browser or Files app to install it.</p>
+                      </div>
+                    </li>
+                    <li>
+                      <div>
+                        <h3>Set up from scratch</h3>
+                        <p>
+                          Watch Flow&apos;s launch intro, pick your currency &amp; first wallet, and
+                          start saving locally offline.
+                        </p>
+                      </div>
+                    </li>
+                  </ol>
+                ) : (
+                  <ol className="install-steps">
+                    <li>
+                      <div>
+                        <h3>Download the iOS IPA</h3>
+                        <p>
+                          Download <span className="mono-val">FLOW-Money-Tracker.ipa</span> and
+                          install to your iPhone with AltStore, Sideloadly, or Xcode for 100%
+                          offline native storage.
+                        </p>
+                      </div>
+                    </li>
+                    <li>
+                      <div>
+                        <h3>Or add instantly in Safari</h3>
+                        <p>
+                          On iPhone Safari, open <a className="text-link" href="/home">FLOW</a>, tap
+                          Share &rarr; <strong>Add to Home Screen</strong> for an instant
+                          full-screen app icon with zero Mac needed.
+                        </p>
+                      </div>
+                    </li>
+                    <li>
+                      <div>
+                        <h3>Set up from scratch</h3>
+                        <p>
+                          Complete the 3-step onboarding (currency, mode, first wallet, pet name)
+                          and every entry stays saved on your iPhone.
+                        </p>
+                      </div>
+                    </li>
+                  </ol>
+                )}
 
                 <div className="install-offer__actions">
                   <a
@@ -714,15 +791,23 @@ export function LandingRoute() {
                     download="FLOW-Money-Tracker.apk"
                   >
                     <DownloadIcon />
-                    Download FLOW APK
+                    Download Android APK
                   </a>
                   <a
                     className="btn btn--quiet"
-                    href={APK_INSPECT_URL}
+                    href={IOS_IPA_DOWNLOAD_URL}
+                    download="FLOW-Money-Tracker.ipa"
+                  >
+                    <DownloadIcon />
+                    Download iOS IPA
+                  </a>
+                  <a
+                    className="btn btn--quiet"
+                    href={RELEASES_INSPECT_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Inspect APK on GitHub
+                    View Release on GitHub
                   </a>
                 </div>
               </div>
@@ -767,14 +852,19 @@ export function LandingRoute() {
                 <a href="#workflow">Screens</a>
               </li>
               <li>
-                <a href="#specs">APK specs</a>
+                <a href="#specs">App specs</a>
               </li>
               <li>
                 <a href="#creator">Credits</a>
               </li>
               <li>
                 <a href={APK_DOWNLOAD_URL} download="FLOW-Money-Tracker.apk">
-                  Download APK
+                  Android APK
+                </a>
+              </li>
+              <li>
+                <a href={IOS_IPA_DOWNLOAD_URL} download="FLOW-Money-Tracker.ipa">
+                  iOS IPA
                 </a>
               </li>
               <li>

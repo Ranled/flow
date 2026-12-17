@@ -1,14 +1,20 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { webHaptics } from '../../../adapters/web/webHaptics';
+import { getAppHomePath } from '../../../core/appEnv';
 import { CURRENCIES, DEFAULT_CURRENCY, SUIT_CATALOG } from '../../../core/constants';
 import { getBoopLine } from '../../../core/mascotCopy';
 import { getCurrencySymbol, parseMajorToMinor } from '../../../core/moneyFormat';
-import type { CurrencyCode, WorkspaceScope } from '../../../core/types';
+import type { CurrencyCode, ThemeMode, WorkspaceScope } from '../../../core/types';
 import { useFlowStore } from '../../../state/useFlowStore';
 import { MoneyAmount } from '../../components/MoneyAmount';
 import { FlowPortrait } from '../../mascot/FlowPortrait';
+import {
+  FlowSplashIntro,
+  hasIntroPlayed,
+  markIntroPlayed,
+} from '../../shell/FlowSplashIntro';
 import styles from './WelcomeRoute.module.css';
 
 type OnboardingStep = 1 | 2 | 3;
@@ -16,8 +22,8 @@ type OnboardingStep = 1 | 2 | 3;
 const CURRENCY_ORDER: CurrencyCode[] = ['PHP', 'USD', 'EUR', 'JPY', 'SGD'];
 
 const WALLET_PRESETS: Record<WorkspaceScope, readonly string[]> = {
-  personal: ['Everyday Bank', 'GCash E-Wallet', 'Cash Envelope'],
-  business: ['Operating Bank', 'Site Petty Cash', 'Business E-Wallet'],
+  personal: ['Cash', 'Everyday Bank', 'GCash E-Wallet'],
+  business: ['Operating Bank', 'Petty Cash', 'Business E-Wallet'],
 };
 
 function sanitizeOpeningBalance(raw: string, decimals: number): string {
@@ -42,13 +48,21 @@ export function WelcomeRoute() {
   const navigate = useNavigate();
   const startFresh = useFlowStore((s) => s.startFresh);
   const resetDemo = useFlowStore((s) => s.resetDemo);
+  const setTheme = useFlowStore((s) => s.setTheme);
+  const currentTheme = useFlowStore((s) => s.snapshot.preferences.theme);
 
+  const [introOpen, setIntroOpen] = useState<boolean>(() => !hasIntroPlayed());
   const [step, setStep] = useState<OnboardingStep>(1);
   const [currency, setCurrency] = useState<CurrencyCode>(DEFAULT_CURRENCY);
   const [workspace, setWorkspace] = useState<WorkspaceScope>('personal');
+  const [businessName, setBusinessName] = useState<string>('');
+  const [themeChoice, setThemeChoice] = useState<ThemeMode>(
+    currentTheme === 'monochrome' ? 'monochrome' : 'default',
+  );
   const [walletName, setWalletName] = useState<string>(WALLET_PRESETS.personal[0]);
   const [walletNameEdited, setWalletNameEdited] = useState(false);
   const [openingRaw, setOpeningRaw] = useState('');
+  const [fishName, setFishName] = useState('Flow');
   const [boopIndex, setBoopIndex] = useState(0);
 
   const currencyCfg = CURRENCIES[currency] ?? CURRENCIES[DEFAULT_CURRENCY];
@@ -62,8 +76,8 @@ export function WelcomeRoute() {
   const openingPresets = useMemo(
     () =>
       currency === 'PHP' || currency === 'JPY'
-        ? [0, 5000, 25000]
-        : [0, 500, 2500],
+        ? [0, 1000, 5000, 25000]
+        : [0, 100, 500, 2500],
     [currency],
   );
 
@@ -82,18 +96,29 @@ export function WelcomeRoute() {
     }
   };
 
+  const handleSelectTheme = (nextTheme: ThemeMode) => {
+    webHaptics.light();
+    setThemeChoice(nextTheme);
+    setTheme(nextTheme);
+  };
+
   const handleStartFresh = () => {
     webHaptics.medium();
-    const resolvedName =
-      walletName.trim() || WALLET_PRESETS[workspace][0];
-    startFresh(currency, workspace, resolvedName, openingMinor);
-    navigate('/', { replace: true });
+    markIntroPlayed();
+    const resolvedName = walletName.trim() || WALLET_PRESETS[workspace][0];
+    startFresh(currency, workspace, resolvedName, openingMinor, {
+      businessName: businessName.trim() || 'My business',
+      theme: themeChoice,
+      fishName: fishName.trim() || 'Flow',
+    });
+    navigate(getAppHomePath(), { replace: true });
   };
 
   const handleExploreDemo = () => {
     webHaptics.medium();
+    markIntroPlayed();
     resetDemo();
-    navigate('/', { replace: true });
+    navigate(getAppHomePath(), { replace: true });
   };
 
   const handleBoopCoach = () => {
@@ -103,28 +128,39 @@ export function WelcomeRoute() {
 
   const resolvedWalletName =
     walletName.trim() || WALLET_PRESETS[workspace][0];
+  const resolvedBusinessName = businessName.trim() || 'My business';
+  const resolvedFishName = fishName.trim() || 'Flow';
 
   return (
     <div className={styles.stage}>
+      <FlowSplashIntro
+        open={introOpen}
+        onComplete={() => {
+          markIntroPlayed();
+          setIntroOpen(false);
+        }}
+        variant="mobile"
+        ctaLabel="Get started"
+      />
+
       <main className={styles.phoneCanvas}>
         {/* Top bar */}
         <header className={styles.topBar}>
           <div className={styles.brandRow}>
-            <FlowPortrait suitId="3d-coach" size="xs" shape="rounded" bordered={false} />
+            <img
+              src="/logo.png"
+              alt=""
+              className={styles.brandLogoImg}
+              width={30}
+              height={30}
+            />
             <span className={styles.wordmark}>FLOW</span>
           </div>
 
-          <button
-            type="button"
-            className={styles.demoQuietBtn}
-            onClick={handleExploreDemo}
-          >
-            <Sparkles size={13} strokeWidth={1.5} aria-hidden="true" />
-            <span>Explore PHP demo</span>
-          </button>
+          <span className={styles.stepBadge}>Step {step} of 3</span>
         </header>
 
-        {/* STEP 1: Sleek Tilted Matte-Black FLOW Card + 3D Flow Coach Hero */}
+        {/* STEP 1: Clean Scratch Onboarding — Currency, Mode & Theme */}
         {step === 1 ? (
           <section className={styles.stepSection} aria-label="Welcome to FLOW">
             <div className={styles.heroVisualStage}>
@@ -132,14 +168,14 @@ export function WelcomeRoute() {
                 <div className={styles.tiltedCardTop}>
                   <span className={styles.tiltedBrand}>FLOW</span>
                   <span className={styles.tiltedBadge}>
-                    {workspace === 'business' ? 'Business' : 'Personal'}
+                    {workspace === 'business' ? resolvedBusinessName : 'Personal'}
                   </span>
                 </div>
 
                 <div className={styles.tiltedCardBalance}>
-                  <span className={styles.tiltedBalanceLabel}>Total balance</span>
+                  <span className={styles.tiltedBalanceLabel}>Starting balance</span>
                   <span className={styles.tiltedBalanceValue}>
-                    {currencySymbol}34,620
+                    {currencySymbol}0
                     <span className={styles.tiltedBalanceCents}>
                       {currencyCfg.decimals === 0 ? '' : '.00'}
                     </span>
@@ -147,8 +183,8 @@ export function WelcomeRoute() {
                 </div>
 
                 <div className={styles.tiltedCardBottom}>
-                  <span className={styles.tiltedMeta}>{currencyCfg.code} · Local ledger</span>
-                  <span className={styles.tiltedDigits}>•••• 4821</span>
+                  <span className={styles.tiltedMeta}>{currencyCfg.code} · Saved on device</span>
+                  <span className={styles.tiltedDigits}>Fresh start</span>
                 </div>
               </div>
 
@@ -172,11 +208,11 @@ export function WelcomeRoute() {
 
             <div className={styles.heroCopy}>
               <h1 className={styles.heroTitle}>
-                Calm clarity for daily life and business books
+                Start your pocket ledger from scratch
               </h1>
               <p className={styles.heroSubtitle}>
-                Keep Personal and multiple Business ledgers strictly isolated, then select any
-                logs into a clean shareable summary.
+                Zero pre-filled data. Pick your currency, workspace, and look — everything saves
+                privately on your device.
               </p>
             </div>
 
@@ -248,7 +284,58 @@ export function WelcomeRoute() {
                       <span className={styles.businessDot} aria-hidden="true" />
                       <span className={styles.workspaceTitle}>Business</span>
                     </span>
-                    <span className={styles.workspaceDesc}>Projects &amp; client books</span>
+                    <span className={styles.workspaceDesc}>Projects &amp; shop books</span>
+                  </button>
+                </div>
+              </div>
+
+              {workspace === 'business' ? (
+                <div className={styles.fieldGroup}>
+                  <label htmlFor="welcome-business-name" className={styles.fieldLabel}>
+                    Business name
+                  </label>
+                  <input
+                    id="welcome-business-name"
+                    type="text"
+                    className={styles.textInput}
+                    value={businessName}
+                    onChange={(event) => setBusinessName(event.target.value)}
+                    placeholder="My business"
+                    maxLength={40}
+                  />
+                </div>
+              ) : null}
+
+              <div className={styles.fieldGroup}>
+                <span className={styles.fieldLabel}>Theme</span>
+                <div className={styles.themeRow} role="radiogroup" aria-label="App theme">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={themeChoice === 'default'}
+                    className={[
+                      styles.themeOptionBtn,
+                      themeChoice === 'default' ? styles.themeOptionBtnActive : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    onClick={() => handleSelectTheme('default')}
+                  >
+                    Default cream
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={themeChoice === 'monochrome'}
+                    className={[
+                      styles.themeOptionBtn,
+                      themeChoice === 'monochrome' ? styles.themeOptionBtnActive : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    onClick={() => handleSelectTheme('monochrome')}
+                  >
+                    Monochrome
                   </button>
                 </div>
               </div>
@@ -268,7 +355,7 @@ export function WelcomeRoute() {
                   webHaptics.light();
                   setStep(2);
                 }}
-                aria-label="Continue to first wallet"
+                aria-label="Continue to first wallet setup"
               >
                 <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" />
               </button>
@@ -283,7 +370,7 @@ export function WelcomeRoute() {
               <div className={styles.tiltedCardTop}>
                 <span className={styles.tiltedBrand}>{resolvedWalletName}</span>
                 <span className={styles.tiltedBadge}>
-                  {workspace === 'business' ? 'Business' : 'Personal'}
+                  {workspace === 'business' ? resolvedBusinessName : 'Personal'}
                 </span>
               </div>
               <div className={styles.miniCardBalance}>
@@ -298,9 +385,9 @@ export function WelcomeRoute() {
             </div>
 
             <div className={styles.heroCopy}>
-              <h1 className={styles.stepTitle}>First wallet</h1>
+              <h1 className={styles.stepTitle}>Set up your first wallet</h1>
               <p className={styles.heroSubtitle}>
-                Name your primary {workspace === 'business' ? 'business' : 'personal'} account
+                Leave balance at zero or enter what you currently have on hand.
               </p>
             </div>
 
@@ -350,7 +437,7 @@ export function WelcomeRoute() {
 
               <div className={styles.fieldGroup}>
                 <label htmlFor="welcome-opening-balance" className={styles.fieldLabel}>
-                  Opening balance
+                  Opening balance (optional)
                 </label>
                 <div className={styles.balanceInputWrap}>
                   <span className={styles.balancePrefix} aria-hidden="true">
@@ -432,7 +519,7 @@ export function WelcomeRoute() {
                   webHaptics.light();
                   setStep(3);
                 }}
-                aria-label="Continue to meet 3D Flow Coach"
+                aria-label="Continue to meet Flow"
               >
                 <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" />
               </button>
@@ -440,9 +527,9 @@ export function WelcomeRoute() {
           </section>
         ) : null}
 
-        {/* STEP 3: Meet 3D Flow Coach & Launch */}
+        {/* STEP 3: Meet Flow, Name Your Aquarium Pet & Launch */}
         {step === 3 ? (
-          <section className={styles.stepSection} aria-label="Meet 3D Flow Coach">
+          <section className={styles.stepSection} aria-label="Meet Flow and launch">
             <div className={styles.coachStage}>
               <div className={styles.coachSpeech} aria-live="polite">
                 {coachLine}
@@ -466,11 +553,27 @@ export function WelcomeRoute() {
               </button>
 
               <div className={styles.coachMeta}>
-                <h1 className={styles.stepTitle}>{coachMeta.name}</h1>
+                <h1 className={styles.stepTitle}>Meet {resolvedFishName}</h1>
                 <p className={styles.heroSubtitle}>
-                  Tap Flow anytime for calm notes. Adapts across Personal, Business, and Stats.
+                  Your 3D companion &amp; Aquarium fish grows and multiplies as your real savings
+                  climb.
                 </p>
               </div>
+            </div>
+
+            <div className={styles.fieldGroup}>
+              <label htmlFor="welcome-fish-name" className={styles.fieldLabel}>
+                Name your Flow pet
+              </label>
+              <input
+                id="welcome-fish-name"
+                type="text"
+                className={styles.textInput}
+                value={fishName}
+                onChange={(event) => setFishName(event.target.value)}
+                placeholder={coachMeta.shortName}
+                maxLength={22}
+              />
             </div>
 
             <div className={styles.recapList} aria-label="Setup summary">
@@ -483,14 +586,14 @@ export function WelcomeRoute() {
               <div className={styles.recapRow}>
                 <span className={styles.recapKey}>Workspace</span>
                 <span className={styles.recapValue}>
-                  {workspace === 'business' ? 'Business ledger' : 'Personal ledger'}
+                  {workspace === 'business' ? resolvedBusinessName : 'Personal ledger'}
                 </span>
               </div>
               <div className={styles.recapRow}>
                 <span className={styles.recapKey}>First wallet</span>
                 <span className={styles.recapValue}>
                   <span>{resolvedWalletName}</span>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true">&middot;</span>
                   <MoneyAmount
                     amountMinor={openingMinor}
                     currency={currency}
@@ -507,17 +610,16 @@ export function WelcomeRoute() {
                 className={styles.startFreshBtn}
                 onClick={handleStartFresh}
               >
-                <Check size={16} strokeWidth={1.5} aria-hidden="true" />
-                <span>Start fresh</span>
+                <Check size={16} strokeWidth={1.75} aria-hidden="true" />
+                <span>Launch my FLOW</span>
               </button>
 
               <button
                 type="button"
-                className={styles.exploreDemoBtn}
+                className={styles.quietDemoLink}
                 onClick={handleExploreDemo}
               >
-                <span>Explore PHP demo</span>
-                <ArrowRight size={15} strokeWidth={1.5} aria-hidden="true" />
+                Or load sample PHP demo data instead
               </button>
             </div>
 
@@ -544,7 +646,7 @@ export function WelcomeRoute() {
                 type="button"
                 className={styles.circleNextBtn}
                 onClick={handleStartFresh}
-                aria-label="Start fresh ledger"
+                aria-label="Launch fresh ledger"
               >
                 <ArrowRight size={20} strokeWidth={1.5} aria-hidden="true" />
               </button>
@@ -573,7 +675,7 @@ export function WelcomeRoute() {
           <p className={styles.creditLine}>
             <span>FLOW Money Tracker</span>
             <span className={styles.creditSep} aria-hidden="true">
-              ·
+              &middot;
             </span>
             <span>
               Developed by <strong className={styles.creditAuthor}>Raian Lee D. Vallejo</strong>

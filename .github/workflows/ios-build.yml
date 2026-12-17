@@ -8,9 +8,12 @@ on:
       - 'src/**'
       - 'public/**'
       - 'ios/**'
-      - 'capacitor.config.ts'
+      - 'capacitor.config.json'
       - 'package.json'
       - '.github/workflows/ios-build.yml'
+
+permissions:
+  contents: write
 
 jobs:
   build-ios:
@@ -21,10 +24,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
@@ -63,20 +66,37 @@ jobs:
             PROVISIONING_PROFILE_SPECIFIER="" \
             build
 
-      - name: Package unsigned FLOW-Money-Tracker.ipa (AltStore / Sideloadly ready)
+      - name: Package FLOW-Money-Tracker.ipa (AltStore / Sideloadly / Xcode ready)
         working-directory: ios/App
         run: |
           mkdir -p build/Payload
           cp -R build/DerivedData/Build/Products/Release-iphoneos/App.app build/Payload/
           test -f build/Payload/App.app/public/index.html
+          test -f build/Payload/App.app/public/logo.png
           test -f build/Payload/App.app/public/models/flow-mascot.glb
           cd build
-          zip -r -y FLOW-Money-Tracker-unsigned.ipa Payload
-          ls -lh FLOW-Money-Tracker-unsigned.ipa
+          zip -r -y FLOW-Money-Tracker.ipa Payload
+          ls -lh FLOW-Money-Tracker.ipa
 
-      - name: Upload FLOW iOS IPA artifact
+      - name: Upload FLOW iOS IPA workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: FLOW-Money-Tracker-iOS-IPA
-          path: ios/App/build/FLOW-Money-Tracker-unsigned.ipa
+          path: ios/App/build/FLOW-Money-Tracker.ipa
           retention-days: 30
+
+      - name: Publish FLOW-Money-Tracker.ipa and APK to latest GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ios/App/build/FLOW-Money-Tracker.ipa FLOW-Money-Tracker.apk --clobber
+            gh release edit "$TAG" \
+              --title "FLOW Money Tracker (Android APK & iOS IPA)" \
+              --notes "Latest offline Android APK and iOS IPA builds of FLOW Money Tracker by Raian Lee D. Vallejo. Starts completely from scratch (Intro -> Onboarding -> Setup -> Home) with local persistent storage."
+          else
+            gh release create "$TAG" ios/App/build/FLOW-Money-Tracker.ipa FLOW-Money-Tracker.apk \
+              --title "FLOW Money Tracker (Android APK & iOS IPA)" \
+              --notes "Latest offline Android APK and iOS IPA builds of FLOW Money Tracker by Raian Lee D. Vallejo. Starts completely from scratch (Intro -> Onboarding -> Setup -> Home) with local persistent storage."
+          fi
