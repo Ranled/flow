@@ -1,0 +1,82 @@
+name: Build iOS IPA (macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'ios/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - '.github/workflows/ios-build.yml'
+
+jobs:
+  build-ios:
+    name: Compile FLOW iOS App (.ipa)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build production web bundle
+        run: npm run build
+
+      - name: Sync Capacitor iOS project (Swift Package Manager)
+        run: npx cap sync ios
+
+      - name: Verify Xcode version and project schemes
+        working-directory: ios/App
+        run: |
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -list
+
+      - name: Build unsigned iOS app bundle via xcodebuild
+        working-directory: ios/App
+        run: |
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            build
+
+      - name: Package unsigned FLOW-Money-Tracker.ipa (AltStore / Sideloadly ready)
+        working-directory: ios/App
+        run: |
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/App.app build/Payload/
+          test -f build/Payload/App.app/public/index.html
+          test -f build/Payload/App.app/public/models/flow-mascot.glb
+          cd build
+          zip -r -y FLOW-Money-Tracker-unsigned.ipa Payload
+          ls -lh FLOW-Money-Tracker-unsigned.ipa
+
+      - name: Upload FLOW iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FLOW-Money-Tracker-iOS-IPA
+          path: ios/App/build/FLOW-Money-Tracker-unsigned.ipa
+          retention-days: 30

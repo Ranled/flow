@@ -8,6 +8,12 @@ const config: CapacitorConfig = {
     backgroundColor: '#FCFBF4',
     allowMixedContent: false,
   },
+  ios: {
+    backgroundColor: '#FCFBF4',
+    contentInset: 'never',
+    preferredContentMode: 'mobile',
+    scrollEnabled: true,
+  },
   server: {
     androidScheme: 'https',
   },

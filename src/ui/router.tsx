@@ -18,7 +18,12 @@ import { SettingsRoute } from './routes/settings';
 import { WelcomeRoute } from './routes/welcome';
 import { LandingRoute } from './routes/landing';
 
-const isNativeApp = Capacitor.isNativePlatform();
+const isStandalonePwa =
+  typeof window !== 'undefined' &&
+  (((window.navigator as Navigator & { standalone?: boolean }).standalone === true) ||
+    window.matchMedia('(display-mode: standalone)').matches);
+
+const isNativeApp = Capacitor.isNativePlatform() || isStandalonePwa;
 
 export const router = createBrowserRouter([
   { path: '/welcome', element: <WelcomeRoute /> },

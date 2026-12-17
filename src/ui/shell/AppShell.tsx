@@ -63,6 +63,16 @@ function markTourFinished(): void {
   }
 }
 
+function isStandaloneMobileApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (Capacitor.isNativePlatform()) return true;
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  return (
+    nav.standalone === true ||
+    window.matchMedia('(display-mode: standalone)').matches
+  );
+}
+
 function readInitialViewMode(): ShellViewMode {
   try {
     const saved = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY);
@@ -202,12 +212,13 @@ export function AppShell() {
   const [introOpen, setIntroOpen] = useState<boolean>(() => !hasIntroPlayed());
   const [introReplayKey, setIntroReplayKey] = useState<number>(0);
   const [tourActive, setTourActive] = useState<boolean>(false);
+  const isStandaloneApp = isStandaloneMobileApp();
+  const isNativeAndroid = Capacitor.isNativePlatform();
   const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    if (Capacitor.isNativePlatform()) return true;
+    if (isStandaloneApp) return true;
     return window.matchMedia('(max-width: 539px)').matches;
   });
-  const isNativeAndroid = Capacitor.isNativePlatform();
 
   const handleIntroComplete = useCallback(() => {
     const firstRun = !hasIntroPlayed();
@@ -265,7 +276,7 @@ export function AppShell() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (isNativeAndroid) {
+    if (isStandaloneApp) {
       setIsMobileViewport(true);
       return;
     }
@@ -276,7 +287,7 @@ export function AppShell() {
     setIsMobileViewport(mql.matches);
     mql.addEventListener('change', handleChange);
     return () => mql.removeEventListener('change', handleChange);
-  }, [isNativeAndroid]);
+  }, [isStandaloneApp]);
 
   // Native Android hardware back button handling
   useEffect(() => {
