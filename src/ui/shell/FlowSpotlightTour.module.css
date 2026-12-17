@@ -1,0 +1,931 @@
+/* ==========================================================================
+   FLOW Interactive Spotlight Onboarding Tour
+   100% Design-Token Driven (Default & Pure Architectural Monochrome)
+   ========================================================================== */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 55;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: auto;
+  animation: tourOverlayIn 220ms var(--ease-out) both;
+}
+
+:global([data-shell-mode='full']) .overlay {
+  position: fixed;
+}
+
+/* Captures stray backdrop taps without dismissing unexpectedly */
+.clickShield {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: transparent;
+}
+
+/* Full-frame shadowed scrim for centered celebration / fallback steps */
+.backdropFull {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-color: color-mix(in srgb, var(--bg-hero-dark) 58%, transparent);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: tourBackdropFade 240ms var(--ease-out) both;
+}
+
+/* ==========================================================================
+   Silky Animated Spotlight Cutout + Breathing Highlight Ring
+   ========================================================================== */
+.spotlight {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: transparent;
+  box-shadow:
+    0 0 0 9999px color-mix(in srgb, var(--bg-hero-dark) 56%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--bg-card) 92%, transparent),
+    0 0 0 5px color-mix(in srgb, var(--accent-yellow) 44%, transparent);
+}
+
+.spotlightAnimated {
+  transition:
+    top 320ms var(--ease-out),
+    left 320ms var(--ease-out),
+    width 320ms var(--ease-out),
+    height 320ms var(--ease-out),
+    border-radius 320ms var(--ease-out),
+    opacity 220ms var(--ease-out);
+}
+
+.spotlight::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: inherit;
+  border: 1.5px solid color-mix(in srgb, var(--bg-card) 74%, var(--accent-yellow));
+  opacity: 0.72;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: spotlightRingBreath 2.3s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Smart Floating Tooltip Card Positioning Shell
+   ========================================================================== */
+.cardPositioner {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.cardPositionerAnimated {
+  transition:
+    top 320ms var(--ease-out),
+    left 320ms var(--ease-out),
+    width 320ms var(--ease-out);
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border-radius: var(--radius-panel);
+  background-color: color-mix(in srgb, var(--bg-card) 97%, var(--bg-page));
+  background-image:
+    radial-gradient(
+      circle at 12% 14%,
+      color-mix(in srgb, var(--bg-yellow-tint) 58%, transparent) 0%,
+      transparent 52%
+    ),
+    radial-gradient(
+      circle at 92% 88%,
+      color-mix(in srgb, var(--bg-blue-tint) 48%, transparent) 0%,
+      transparent 54%
+    );
+  border: 1px solid color-mix(in srgb, var(--border-strong) 75%, var(--bg-card));
+  box-shadow:
+    var(--shadow-float),
+    0 16px 36px color-mix(in srgb, var(--bg-hero-dark) 28%, transparent);
+  color: var(--text-primary);
+  pointer-events: auto;
+  outline: none;
+}
+
+.cardCelebration {
+  padding: 18px 18px 14px;
+  gap: 12px;
+  background-image:
+    radial-gradient(
+      circle at 50% 10%,
+      color-mix(in srgb, var(--bg-yellow-tint) 72%, transparent) 0%,
+      transparent 58%
+    ),
+    radial-gradient(
+      circle at 86% 90%,
+      color-mix(in srgb, var(--bg-blue-tint) 52%, transparent) 0%,
+      transparent 54%
+    );
+}
+
+/* Directional Pointer Caret aligned to Target Center */
+.caret {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background-color: color-mix(in srgb, var(--bg-card) 97%, var(--bg-page));
+  pointer-events: none;
+  transition: left 320ms var(--ease-out);
+}
+
+.caretTop {
+  top: -6.5px;
+  transform: translateX(-50%) rotate(45deg);
+  border-top: 1px solid color-mix(in srgb, var(--border-strong) 75%, var(--bg-card));
+  border-left: 1px solid color-mix(in srgb, var(--border-strong) 75%, var(--bg-card));
+  border-top-left-radius: 3px;
+}
+
+.caretBottom {
+  bottom: -6.5px;
+  transform: translateX(-50%) rotate(45deg);
+  border-bottom: 1px solid color-mix(in srgb, var(--border-strong) 75%, var(--bg-card));
+  border-right: 1px solid color-mix(in srgb, var(--border-strong) 75%, var(--bg-card));
+  border-bottom-right-radius: 3px;
+}
+
+/* ==========================================================================
+   Step Content Transition & Layout
+   ========================================================================== */
+.stepContent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: tourStepEnter 210ms var(--ease-out) both;
+}
+
+.stepContentCentered {
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.heroRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.heroRowCentered {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.metaColumn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.metaColumnCentered {
+  align-items: center;
+  width: 100%;
+  gap: 7px;
+}
+
+.topBar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.topBarCentered {
+  justify-content: center;
+}
+
+.stepBadge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1.2;
+}
+
+.skipBtn {
+  height: 22px;
+  padding: 0 7px;
+  margin-right: -4px;
+  border-radius: var(--radius-xs);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .skipBtn:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-raised);
+  }
+}
+
+.skipBtn:active {
+  transform: scale(0.96);
+}
+
+.title {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.24;
+  color: var(--text-primary);
+}
+
+.titleCentered {
+  font-size: 17px;
+  letter-spacing: -0.025em;
+}
+
+.hintPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3.5px 9px;
+  border-radius: var(--radius-full);
+  background-color: color-mix(in srgb, var(--bg-blue-tint) 50%, var(--bg-raised));
+  border: 1px solid var(--border-hairline);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.hintPillCelebration {
+  background-color: color-mix(in srgb, var(--bg-yellow-tint) 68%, var(--bg-raised));
+}
+
+.hintIcon {
+  color: var(--accent-brand);
+  flex-shrink: 0;
+}
+
+.hintText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bodyCopy {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--text-secondary);
+}
+
+.bodyCopyCentered {
+  max-width: 300px;
+  font-size: 13px;
+}
+
+/* ==========================================================================
+   Animated 3D Flow Mascot Podium (6 Distinct GPU Reactions)
+   ========================================================================== */
+.mascotButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: var(--radius-card);
+  background-color: color-mix(in srgb, var(--bg-page) 82%, var(--bg-card));
+  background-image: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--bg-yellow-tint) 58%, transparent) 0%,
+    transparent 70%
+  );
+  border: 1px solid var(--border-hairline);
+  padding: 4px;
+  overflow: visible;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.mascotButtonLarge {
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-panel);
+  background-image:
+    radial-gradient(
+      circle at 50% 45%,
+      color-mix(in srgb, var(--bg-yellow-tint) 76%, transparent) 0%,
+      color-mix(in srgb, var(--bg-blue-tint) 36%, transparent) 58%,
+      transparent 78%
+    );
+}
+
+@media (hover: hover) {
+  .mascotButton:hover {
+    border-color: var(--border-strong);
+  }
+}
+
+.podiumShadow {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 38px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.mascotButtonLarge .podiumShadow {
+  width: 50px;
+  height: 7px;
+  bottom: 6px;
+}
+
+.pokeRipple {
+  position: absolute;
+  inset: 4px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--accent-brand);
+  pointer-events: none;
+  animation: tourPokeRipple 440ms var(--ease-out) forwards;
+}
+
+.pokeLayer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 82%;
+  will-change: transform;
+}
+
+.poking {
+  animation: tourPokeSquish 430ms var(--ease-out) both;
+}
+
+.reactionLayer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 82%;
+  will-change: transform;
+  filter: var(--mascot-filter);
+}
+
+.reaction_curious {
+  animation: tourCurious 2.9s ease-in-out infinite;
+}
+
+.reaction_coach {
+  animation: tourCoach 2.5s ease-in-out infinite;
+}
+
+.reaction_happy {
+  animation: tourHappy 1.55s var(--ease-out) infinite;
+}
+
+.reaction_careful {
+  animation: tourCareful 2.1s ease-in-out infinite;
+}
+
+.reaction_analyst {
+  animation: tourAnalyst 3.1s ease-in-out infinite;
+}
+
+.reaction_excited {
+  animation: tourExcited 1.2s var(--ease-out) infinite;
+}
+
+.mascotImage {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  filter: var(--mascot-shadow);
+}
+
+.fallbackImage {
+  width: 82%;
+  height: 82%;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  border: 1px solid var(--border-hairline);
+}
+
+/* Reaction-Specific Animated SVG Micro-Accents (Token Colors Only) */
+.accentLayer {
+  position: absolute;
+  inset: -6px -4px -2px -4px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.focusRingSvg {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.focusRingOuter {
+  fill: none;
+  stroke: var(--accent-brand);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 4;
+  opacity: 0.48;
+  transform-origin: 50% 50%;
+  animation: tourRingSpin 9s linear infinite;
+}
+
+.focusRingInner {
+  fill: color-mix(in srgb, var(--bg-blue-tint) 36%, transparent);
+  stroke: var(--accent-navy);
+  stroke-width: 1;
+  opacity: 0.34;
+  transform-origin: 50% 50%;
+  animation: tourRingPulse 2.3s ease-in-out infinite;
+}
+
+.curiousSvg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.curiousDot {
+  fill: color-mix(in srgb, var(--bg-blue-tint) 82%, var(--bg-card));
+  stroke: var(--accent-brand);
+  stroke-width: 1.1;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tourAccentRise 2.1s ease-in-out infinite;
+}
+
+.joySvg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.joyDroplet {
+  fill: color-mix(in srgb, var(--bg-blue-tint) 86%, var(--bg-card));
+  stroke: var(--accent-brand);
+  stroke-width: 1;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tourAccentRise 1.55s var(--ease-out) infinite;
+}
+
+.joyCoin {
+  fill: var(--accent-yellow);
+  stroke: var(--accent-navy);
+  stroke-width: 1.1;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tourAccentRise 1.55s var(--ease-out) infinite;
+}
+
+.accentA1 {
+  animation-delay: 0ms;
+}
+
+.accentA2 {
+  animation-delay: 380ms;
+}
+
+.accentA3 {
+  animation-delay: 760ms;
+}
+
+.excitedAccent .joyDroplet,
+.excitedAccent .joyCoin {
+  animation-duration: 1.2s;
+}
+
+.sweatSvg {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 16px;
+  height: 22px;
+  overflow: visible;
+}
+
+.sweatDrop {
+  fill: color-mix(in srgb, var(--bg-blue-tint) 88%, var(--bg-card));
+  stroke: var(--accent-brand);
+  stroke-width: 1.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tourSweatDrop 2.1s ease-in-out infinite;
+}
+
+.sweatGlint {
+  fill: var(--bg-card);
+  opacity: 0.9;
+}
+
+/* ==========================================================================
+   Footer Bar: Progress Dots + Back + Primary Next / Done
+   ========================================================================== */
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dotBtn {
+  height: 24px;
+  padding: 0 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+}
+
+.dotPip {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: color-mix(in srgb, var(--text-muted) 34%, transparent);
+  transition:
+    width 220ms var(--ease-out),
+    background-color 220ms var(--ease-out);
+}
+
+.dotDone .dotPip {
+  background-color: var(--accent-brand);
+}
+
+.dotActive .dotPip {
+  width: 18px;
+  background-color: var(--accent-primary);
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.backBtn {
+  height: 32px;
+  padding: 0 10px 0 8px;
+  border-radius: var(--radius-control);
+  background-color: var(--bg-raised);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .backBtn:hover {
+    background-color: var(--bg-hover);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+}
+
+.backBtn:active {
+  transform: scale(0.96);
+}
+
+.primaryBtn {
+  height: 32px;
+  padding: 0 12px 0 14px;
+  border-radius: var(--radius-control);
+  background-color: var(--accent-primary);
+  color: var(--accent-primary-ink);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: var(--shadow-sm);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .primaryBtn:hover {
+    background-color: var(--accent-primary-hover);
+  }
+}
+
+.primaryBtn:active {
+  transform: scale(0.96);
+}
+
+/* ==========================================================================
+   GPU-Composited Keyframe Animations (transform & opacity ONLY)
+   ========================================================================== */
+@keyframes tourOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tourBackdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tourStepEnter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spotlightRingBreath {
+  0%,
+  100% {
+    opacity: 0.52;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.018);
+  }
+}
+
+/* 1. Curious: gentle peek-up and playful side head-tilt */
+@keyframes tourCurious {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+  34% {
+    transform: translateY(-4px) rotate(-5deg) scale(1.02, 1.03);
+  }
+  68% {
+    transform: translateY(-1.5px) rotate(4deg) scale(1.01, 0.99);
+  }
+}
+
+/* 2. Coach: confident encouraging double-nod */
+@keyframes tourCoach {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+  22% {
+    transform: translateY(2.5px) rotate(3deg) scale(1.03, 0.97);
+  }
+  44% {
+    transform: translateY(-3px) rotate(-1.5deg) scale(0.985, 1.025);
+  }
+  66% {
+    transform: translateY(2px) rotate(2.2deg) scale(1.02, 0.98);
+  }
+}
+
+/* 3. Happy: cheerful squash-and-hop bounce */
+@keyframes tourHappy {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  18% {
+    transform: translateY(2.5px) scale(1.07, 0.92);
+  }
+  44% {
+    transform: translateY(-9px) scale(0.94, 1.08);
+  }
+  70% {
+    transform: translateY(1px) scale(1.03, 0.97);
+  }
+}
+
+/* 4. Careful: cautious side-to-side peek & wobble */
+@keyframes tourCareful {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg) scale(1, 1);
+  }
+  25% {
+    transform: translateX(-3px) rotate(-4.5deg) scale(1.02, 0.98);
+  }
+  50% {
+    transform: translateX(0) translateY(1.5px) rotate(0deg) scale(1.01, 0.99);
+  }
+  75% {
+    transform: translateX(3px) rotate(4.5deg) scale(1.02, 0.98);
+  }
+}
+
+/* 5. Analyst: focused inspection lean-in sway */
+@keyframes tourAnalyst {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  33% {
+    transform: translateY(-2.5px) rotate(-2.5deg) scale(1.045);
+  }
+  66% {
+    transform: translateY(-1px) rotate(2.5deg) scale(1.03);
+  }
+}
+
+/* 6. Excited: celebratory high double-hop wiggle */
+@keyframes tourExcited {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+  15% {
+    transform: translateY(2.5px) rotate(-2.5deg) scale(1.09, 0.9);
+  }
+  40% {
+    transform: translateY(-11px) rotate(4.5deg) scale(0.93, 1.09);
+  }
+  64% {
+    transform: translateY(1px) rotate(-3.5deg) scale(1.05, 0.95);
+  }
+  82% {
+    transform: translateY(-5px) rotate(2.5deg) scale(0.97, 1.04);
+  }
+}
+
+@keyframes tourPokeSquish {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  26% {
+    transform: translateY(4px) scale(1.13, 0.86);
+  }
+  56% {
+    transform: translateY(-10px) scale(0.92, 1.1);
+  }
+  80% {
+    transform: translateY(1.5px) scale(1.04, 0.96);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes tourPokeRipple {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.76);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.24);
+  }
+}
+
+@keyframes tourAccentRise {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.65);
+  }
+  28% {
+    opacity: 0.95;
+    transform: translateY(-4px) scale(1.05);
+  }
+  80% {
+    opacity: 0.55;
+    transform: translateY(-14px) scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-19px) scale(0.8);
+  }
+}
+
+@keyframes tourSweatDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.75);
+  }
+  25% {
+    opacity: 0.95;
+    transform: translateY(0) scale(1);
+  }
+  75% {
+    opacity: 0.85;
+    transform: translateY(6px) scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.82);
+  }
+}
+
+@keyframes tourRingSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tourRingPulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.48;
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight::after,
+  .reactionLayer,
+  .poking,
+  .pokeRipple,
+  .curiousDot,
+  .joyDroplet,
+  .joyCoin,
+  .sweatDrop,
+  .focusRingOuter,
+  .focusRingInner {
+    animation: none;
+  }
+
+  .curiousDot,
+  .joyDroplet,
+  .joyCoin,
+  .sweatDrop {
+    opacity: 0.7;
+  }
+}

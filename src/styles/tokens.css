@@ -1,0 +1,182 @@
+/*
+ * FLOW Design Tokens — Luminous Lemon-Cream, Grayish-Blue & Obsidian Ink
+ * Plus Pure Architectural Monochrome theme ([data-theme='monochrome'])
+ */
+
+:root,
+[data-theme='default'],
+[data-theme='light'] {
+  /* Luminous Yellowish-White & Grayish-Blue Surface Ramp */
+  --bg-sidebar: #F4F5F0;
+  --bg-page: #FCFBF4;
+  --bg-aura: radial-gradient(
+    circle at 82% 8%,
+    rgba(243, 236, 168, 0.72) 0%,
+    rgba(212, 223, 236, 0.42) 45%,
+    rgba(252, 251, 244, 0) 76%
+  );
+  --bg-card: #FFFFFF;
+  --bg-raised: #E9EEF4;
+  --bg-hover: #DDE5EE;
+  --bg-blue-tint: #D5E0EC;
+  --bg-yellow-tint: #F7F3CC;
+  --bg-hero-dark: #111318;
+  --bg-hero-dark-elevated: #1B1F27;
+
+  /* Desktop Stage Backdrop (outside interactive Phone Mockup) */
+  --bg-stage: #EAEEF3;
+  --stage-aura:
+    radial-gradient(circle at 20% 20%, rgba(242, 236, 178, 0.48), transparent 45%),
+    radial-gradient(circle at 82% 78%, rgba(182, 199, 219, 0.42), transparent 50%);
+
+  /* Quiet Hairlines */
+  --border-hairline: rgba(17, 19, 24, 0.08);
+  --border-strong: rgba(78, 91, 107, 0.18);
+  --border-on-dark: rgba(255, 255, 255, 0.10);
+
+  /* Ink Roles (Black & Slate-Gray-Blue) */
+  --text-primary: #111318;
+  --text-secondary: #4E5B6B;
+  --text-muted: #768599;
+  --text-on-dark: #FFFFFF;
+  --text-on-dark-muted: #A4B1C1;
+
+  /* Accents */
+  --accent-primary: #111318;
+  --accent-primary-hover: #242934;
+  --accent-primary-ink: #FFFFFF;
+  --accent-brand: #4E647D;
+  --accent-brand-soft: rgba(78, 100, 125, 0.12);
+  --accent-yellow: #ECE59A;
+  --accent-navy: #33465C;
+  --accent-navy-soft: rgba(51, 70, 92, 0.12);
+
+  /* Business Mode Quiet Scope Cue */
+  --business-rail: #4E647D;
+
+  /* Semantic Colors */
+  --semantic-positive: #15803D;
+  --semantic-positive-soft: rgba(21, 128, 61, 0.10);
+  --semantic-negative: #C0392B;
+  --semantic-negative-soft: rgba(192, 57, 43, 0.10);
+  --semantic-warning: #B47B17;
+  --semantic-warning-soft: rgba(180, 123, 23, 0.12);
+
+  /* Category Dots (Restrained Slate & Mineral Inks) */
+  --swatch-terracotta: #B86144;
+  --swatch-ochre: #B58A2E;
+  --swatch-sage: #38745B;
+  --swatch-aqua: #367285;
+  --swatch-slate: #4E647D;
+  --swatch-brick: #A84A4A;
+  --swatch-stone: #768599;
+  --swatch-indigo: #45527A;
+
+  /* Depth */
+  --shadow-sm: 0 2px 6px rgba(17, 19, 24, 0.04), 0 1px 2px rgba(17, 19, 24, 0.03);
+  --shadow-float: 0 12px 28px rgba(17, 19, 24, 0.09), 0 2px 6px rgba(17, 19, 24, 0.04);
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* 4px Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Nested Radii */
+  --radius-xs: 8px;
+  --radius-control: 12px;
+  --radius-card: 20px;
+  --radius-panel: 24px;
+  --radius-full: 9999px;
+
+  /* Motion (GPU transform/opacity/color only) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-menu: 210ms;
+  --dur-enter: 320ms;
+
+  /* Mascot Helpers */
+  --mascot-bg: transparent;
+  --mascot-blend: multiply;
+  --mascot-filter: none;
+  --mascot-shadow: drop-shadow(0 8px 16px rgba(17, 19, 24, 0.12));
+}
+
+[data-theme='monochrome'] {
+  /* Pure Architectural Monochrome — Zero Yellow, Zero Blue */
+  --bg-sidebar: #F4F4F5;
+  --bg-page: #F9F9FA;
+  --bg-aura: none;
+  --bg-card: #FFFFFF;
+  --bg-raised: #EFEFF1;
+  --bg-hover: #E4E4E7;
+  --bg-blue-tint: #E4E4E7;
+  --bg-yellow-tint: #ECECEE;
+  --bg-hero-dark: #0A0A0B;
+  --bg-hero-dark-elevated: #18181B;
+
+  /* Desktop Stage Backdrop */
+  --bg-stage: #EFEFF1;
+  --stage-aura: none;
+
+  /* Quiet Hairlines */
+  --border-hairline: rgba(9, 9, 11, 0.08);
+  --border-strong: rgba(9, 9, 11, 0.16);
+  --border-on-dark: rgba(255, 255, 255, 0.10);
+
+  /* Ink Roles */
+  --text-primary: #09090B;
+  --text-secondary: #52525B;
+  --text-muted: #71717A;
+  --text-on-dark: #FFFFFF;
+  --text-on-dark-muted: #A1A1AA;
+
+  /* Accents */
+  --accent-primary: #09090B;
+  --accent-primary-hover: #27272A;
+  --accent-primary-ink: #FFFFFF;
+  --accent-brand: #27272A;
+  --accent-brand-soft: rgba(39, 39, 42, 0.10);
+  --accent-yellow: #D4D4D8;
+  --accent-navy: #18181B;
+  --accent-navy-soft: rgba(24, 24, 27, 0.10);
+
+  --business-rail: #09090B;
+
+  /* Semantic Colors (Neutral Gray Architectural Ramp) */
+  --semantic-positive: #18181B;
+  --semantic-positive-soft: rgba(24, 24, 27, 0.08);
+  --semantic-negative: #52525B;
+  --semantic-negative-soft: rgba(82, 82, 91, 0.10);
+  --semantic-warning: #3F3F46;
+  --semantic-warning-soft: rgba(63, 63, 70, 0.10);
+
+  /* Crisp Neutral Gray Swatches */
+  --swatch-terracotta: #18181B;
+  --swatch-ochre: #3F3F46;
+  --swatch-sage: #52525B;
+  --swatch-aqua: #71717A;
+  --swatch-slate: #27272A;
+  --swatch-brick: #63636B;
+  --swatch-stone: #A1A1AA;
+  --swatch-indigo: #323238;
+
+  /* Depth */
+  --shadow-sm: 0 1px 3px rgba(9, 9, 11, 0.05);
+  --shadow-float: 0 12px 28px rgba(9, 9, 11, 0.10), 0 2px 6px rgba(9, 9, 11, 0.05);
+
+  /* Mascot Helpers (Razor-sharp Monochrome Treatment) */
+  --mascot-bg: transparent;
+  --mascot-blend: multiply;
+  --mascot-filter: grayscale(100%) contrast(1.04);
+  --mascot-shadow: drop-shadow(0 8px 16px rgba(9, 9, 11, 0.14));
+}

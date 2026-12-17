@@ -1,0 +1,87 @@
+.root {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  letter-spacing: 0;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.sm {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.md {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.lg {
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.hero {
+  font-size: clamp(30px, 5vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.tonePositive {
+  color: var(--semantic-positive);
+}
+
+.toneNegative {
+  color: var(--semantic-negative);
+}
+
+.toneMuted {
+  color: var(--text-secondary);
+}
+
+.sign {
+  margin-right: 1px;
+}
+
+.symbol {
+  font-weight: 400;
+}
+
+.hero .symbol {
+  font-size: 0.78em;
+  margin-right: 2px;
+  color: var(--text-secondary);
+}
+
+.lg .symbol {
+  font-size: 0.86em;
+  margin-right: 1px;
+}
+
+.fractionMuted {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.hero .fractionMuted {
+  font-size: 0.68em;
+}
+
+.lg .fractionMuted {
+  font-size: 0.78em;
+}
+
+.dots {
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.blurred {
+  filter: blur(8px);
+  user-select: none;
+  transition: filter var(--dur-fast) var(--ease-out);
+}

@@ -1,0 +1,856 @@
+/* ==========================================================================
+   FLOW Cinematic Launch Splash Intro — Strict 3-Band Zero-Overlap Layout
+   100% CSS Tokens from src/styles/tokens.css (Default & Monochrome safe)
+   ========================================================================== */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--bg-page);
+  background-image: var(--bg-aura);
+  background-repeat: no-repeat;
+  color: var(--text-primary);
+  user-select: none;
+  isolation: isolate;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 420ms var(--ease-out),
+    transform 420ms var(--ease-out);
+}
+
+.overlayViewport {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.overlayExiting {
+  opacity: 0;
+  transform: scale(1.018);
+  pointer-events: none;
+}
+
+/* Ambient Aura */
+.auraLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.auraOrbYellow {
+  position: absolute;
+  top: -10%;
+  right: -14%;
+  width: 280px;
+  height: 280px;
+  border-radius: var(--radius-full);
+  background: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--bg-yellow-tint) 88%, transparent) 0%,
+    color-mix(in srgb, var(--accent-yellow) 30%, transparent) 46%,
+    transparent 74%
+  );
+  opacity: 0.9;
+}
+
+.auraOrbBlue {
+  position: absolute;
+  bottom: 18%;
+  left: -16%;
+  width: 260px;
+  height: 260px;
+  border-radius: var(--radius-full);
+  background: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--bg-blue-tint) 75%, transparent) 0%,
+    color-mix(in srgb, var(--accent-brand) 16%, transparent) 48%,
+    transparent 76%
+  );
+  opacity: 0.85;
+}
+
+/* Top Bar */
+.topBar {
+  position: relative;
+  z-index: 8;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 10px 14px 0;
+}
+
+.overlayFull .topBar {
+  padding: 18px 28px 0;
+  height: 54px;
+}
+
+.skipBtn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-hairline);
+  background-color: color-mix(in srgb, var(--bg-card) 86%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .skipBtn:hover {
+    background-color: var(--bg-card);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+}
+
+.skipBtn:active {
+  transform: scale(0.95);
+}
+
+/* ==========================================================================
+   BAND 1: Dedicated Swim & Mascot Stage (37% height — STRICTLY above text!)
+   ========================================================================== */
+.swimBand {
+  position: relative;
+  flex: 0 0 37%;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0 12px;
+}
+
+/* Side-lane Water Bubbles — strictly left 4%-18% and right 4%-18% so they NEVER overlap Flow or text! */
+.sideBubblesLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.bubble {
+  position: absolute;
+  bottom: 12%;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.bubbleSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bubbleBody {
+  fill: color-mix(in srgb, var(--bg-blue-tint) 65%, var(--bg-card));
+  stroke: color-mix(in srgb, var(--accent-brand) 44%, transparent);
+  stroke-width: 1.25;
+}
+
+.bubbleShine {
+  fill: var(--bg-card);
+  opacity: 0.92;
+}
+
+.bubbleLeft1 {
+  left: 8%;
+  width: 15px;
+  height: 15px;
+  animation: sideBubbleRise 2.9s ease-in-out 0.15s infinite;
+}
+
+.bubbleLeft2 {
+  left: 14%;
+  width: 10px;
+  height: 10px;
+  animation: sideBubbleRise 2.5s ease-in-out 0.85s infinite;
+}
+
+.bubbleLeft3 {
+  left: 5%;
+  width: 12px;
+  height: 12px;
+  animation: sideBubbleRise 3.2s ease-in-out 1.45s infinite;
+}
+
+.bubbleRight1 {
+  right: 8%;
+  width: 16px;
+  height: 16px;
+  animation: sideBubbleRise 3.0s ease-in-out 0.45s infinite;
+}
+
+.bubbleRight2 {
+  right: 15%;
+  width: 10px;
+  height: 10px;
+  animation: sideBubbleRise 2.6s ease-in-out 1.15s infinite;
+}
+
+.bubbleRight3 {
+  right: 6%;
+  width: 12px;
+  height: 12px;
+  animation: sideBubbleRise 3.3s ease-in-out 1.75s infinite;
+}
+
+@keyframes sideBubbleRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.5);
+  }
+  20% {
+    opacity: 0.9;
+    transform: translate3d(4px, -18px, 0) scale(1);
+  }
+  65% {
+    opacity: 0.78;
+    transform: translate3d(-4px, -78px, 0) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(3px, -138px, 0) scale(0.8);
+  }
+}
+
+.settleHalo {
+  position: absolute;
+  width: 156px;
+  height: 156px;
+  border-radius: var(--radius-full);
+  background: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--bg-yellow-tint) 92%, transparent) 0%,
+    color-mix(in srgb, var(--bg-blue-tint) 42%, transparent) 55%,
+    transparent 74%
+  );
+  opacity: 0;
+  transform: scale(0.7);
+  animation: haloSettle 700ms var(--ease-out) 1.55s forwards;
+}
+
+@keyframes haloSettle {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.settleRipple {
+  position: absolute;
+  width: 132px;
+  height: 132px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid color-mix(in srgb, var(--accent-brand) 36%, transparent);
+  opacity: 0;
+  transform: scale(0.6);
+  animation: rippleBloom 1.15s var(--ease-out) 1.58s forwards;
+}
+
+@keyframes rippleBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  30% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+/* Lively Multi-Crest Swimming 3D Flow Coach */
+.swimmerLayer {
+  position: absolute;
+  width: 142px;
+  height: 142px;
+  z-index: 3;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: swimGlidePath 1.85s cubic-bezier(0.32, 0.02, 0.28, 1) 0.05s forwards;
+}
+
+.swimmerPitch {
+  width: 100%;
+  height: 100%;
+  animation: swimTailPropulsion 0.56s ease-in-out 0.05s 4;
+}
+
+@keyframes swimGlidePath {
+  0% {
+    opacity: 0;
+    transform: translate3d(-175px, 24px, 0) rotate(-12deg) scale(0.78);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(-112px, -22px, 0) rotate(9deg) scale(0.92);
+  }
+  38% {
+    opacity: 1;
+    transform: translate3d(-44px, 18px, 0) rotate(-8deg) scale(0.98);
+  }
+  62% {
+    opacity: 1;
+    transform: translate3d(28px, -16px, 0) rotate(6deg) scale(1.02);
+  }
+  84% {
+    opacity: 1;
+    transform: translate3d(2px, -4px, 0) rotate(-2deg) scale(1.0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.94);
+  }
+}
+
+@keyframes swimTailPropulsion {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.05, 0.95);
+  }
+}
+
+/* Settled Floating 3D Happy Flow */
+.happyMascotLayer {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  z-index: 4;
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.82);
+  animation: happySettleIn 580ms cubic-bezier(0.22, 1.18, 0.36, 1) 1.56s forwards;
+}
+
+.happyFloatInner {
+  width: 100%;
+  height: 100%;
+  animation: happyBuoyantFloat 2.6s ease-in-out 2.14s infinite;
+}
+
+@keyframes happySettleIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.82);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -6px, 0) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes happyBuoyantFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0) rotate(2deg);
+  }
+}
+
+.mascotImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: var(--mascot-filter)
+    drop-shadow(0 12px 22px color-mix(in srgb, var(--bg-hero-dark) 16%, transparent));
+}
+
+.podiumShadow {
+  position: absolute;
+  bottom: 8px;
+  width: 96px;
+  height: 12px;
+  border-radius: var(--radius-full);
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--bg-hero-dark) 18%, transparent) 0%,
+    transparent 74%
+  );
+  opacity: 0;
+  animation: shadowReveal 480ms var(--ease-out) 1.65s forwards;
+}
+
+@keyframes shadowReveal {
+  to {
+    opacity: 1;
+  }
+}
+
+/* ==========================================================================
+   BAND 2: Protected Typography & CTA Band (33% height — 100% Overlap-Free!)
+   ========================================================================== */
+.textBand {
+  position: relative;
+  flex: 0 0 33%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4px 24px;
+  gap: 3px;
+}
+
+.wordmark {
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+  color: var(--text-primary);
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  animation: textRiseIn 480ms var(--ease-out) 1.68s forwards;
+}
+
+.subtitle {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--accent-brand);
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  animation: textRiseIn 460ms var(--ease-out) 1.82s forwards;
+}
+
+.tagline {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  max-width: 260px;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  animation: textRiseIn 460ms var(--ease-out) 1.94s forwards;
+}
+
+.enterBtnWrap {
+  margin-top: 12px;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.95);
+  animation: ctaPopIn 460ms var(--ease-out) 2.1s forwards;
+}
+
+.enterBtn {
+  height: 40px;
+  padding: 0 20px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-hero-dark);
+  color: var(--text-on-dark);
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: var(--shadow-float);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .enterBtn:hover {
+    background-color: var(--accent-primary-hover);
+  }
+}
+
+.enterBtn:active {
+  transform: scale(0.96);
+}
+
+@keyframes textRiseIn {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ctaPopIn {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* ==========================================================================
+   BAND 3: Dedicated Ocean Waves + 6 3D-Spinning ₱ Money Coins + Credit
+   (Strictly below textBand — ZERO overlap with text or bubbles!)
+   ========================================================================== */
+.waveBand {
+  position: relative;
+  flex: 1;
+  min-height: 148px;
+  z-index: 3;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.waveStage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.waveBackWrap,
+.waveMidWrap,
+.waveFrontWrap {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 220%;
+}
+
+.waveBackWrap {
+  height: 92%;
+  opacity: 0;
+  transform: translate3d(-44%, 44%, 0);
+  animation:
+    waveSweepInBack 1.2s var(--ease-out) 0.52s forwards,
+    waveRollSlow 6.2s ease-in-out 1.72s infinite;
+}
+
+.waveMidWrap {
+  height: 80%;
+  opacity: 0;
+  transform: translate3d(-6%, 48%, 0);
+  animation:
+    waveSweepInMid 1.25s var(--ease-out) 0.68s forwards,
+    waveRollMid 4.8s ease-in-out 1.93s infinite;
+}
+
+.waveFrontWrap {
+  height: 68%;
+  opacity: 0;
+  transform: translate3d(-36%, 54%, 0);
+  animation:
+    waveSweepInFront 1.2s var(--ease-out) 0.84s forwards,
+    waveRollFast 4.0s ease-in-out 2.04s infinite;
+}
+
+.waveSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.waveBackFill {
+  fill: color-mix(in srgb, var(--accent-yellow) 46%, transparent);
+}
+
+.waveMidFill {
+  fill: color-mix(in srgb, var(--bg-blue-tint) 76%, transparent);
+}
+
+.waveFrontFill {
+  fill: color-mix(in srgb, var(--accent-brand) 22%, var(--bg-card));
+}
+
+.waveCrestInk {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent-brand) 42%, transparent);
+  stroke-width: 2;
+}
+
+@keyframes waveSweepInBack {
+  to {
+    opacity: 1;
+    transform: translate3d(-18%, 0, 0);
+  }
+}
+
+@keyframes waveSweepInMid {
+  to {
+    opacity: 1;
+    transform: translate3d(-32%, 0, 0);
+  }
+}
+
+@keyframes waveSweepInFront {
+  to {
+    opacity: 1;
+    transform: translate3d(-14%, 0, 0);
+  }
+}
+
+@keyframes waveRollSlow {
+  0%,
+  100% {
+    transform: translate3d(-18%, 0, 0);
+  }
+  50% {
+    transform: translate3d(-34%, 5px, 0);
+  }
+}
+
+@keyframes waveRollMid {
+  0%,
+  100% {
+    transform: translate3d(-32%, 0, 0);
+  }
+  50% {
+    transform: translate3d(-12%, -4px, 0);
+  }
+}
+
+@keyframes waveRollFast {
+  0%,
+  100% {
+    transform: translate3d(-14%, 0, 0);
+  }
+  50% {
+    transform: translate3d(-28%, 4px, 0);
+  }
+}
+
+/* 6 Lively 3D-Spinning Metallic ₱ Money Coins dancing cleanly along Band 3's wave crest! */
+.coinsLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  perspective: 420px;
+}
+
+.coinArc {
+  position: absolute;
+  bottom: 42px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.coinSpin {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: coinSpin3d 1.45s linear infinite;
+}
+
+.coinSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--bg-hero-dark) 22%, transparent));
+}
+
+.coinOuter {
+  fill: var(--accent-yellow);
+  stroke: var(--text-primary);
+  stroke-width: 1.6;
+}
+
+.coinInnerRing {
+  fill: color-mix(in srgb, var(--bg-yellow-tint) 62%, var(--accent-yellow));
+  stroke: color-mix(in srgb, var(--text-primary) 34%, transparent);
+  stroke-width: 1.2;
+}
+
+.coinGlint {
+  fill: var(--bg-card);
+  opacity: 0.65;
+}
+
+.coinGlyph {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 700;
+  fill: var(--text-primary);
+}
+
+.coin1 {
+  left: 8%;
+  width: 28px;
+  height: 28px;
+  animation: coinWaveLeap 2.2s cubic-bezier(0.37, 0, 0.63, 1) 0.72s infinite;
+}
+
+.coin2 {
+  left: 23%;
+  width: 32px;
+  height: 32px;
+  animation: coinWaveLeapHigh 2.4s cubic-bezier(0.37, 0, 0.63, 1) 0.94s infinite;
+}
+
+.coin3 {
+  left: 41%;
+  width: 26px;
+  height: 26px;
+  animation: coinWaveLeap 2.1s cubic-bezier(0.37, 0, 0.63, 1) 1.12s infinite;
+}
+
+.coin4 {
+  left: 58%;
+  width: 31px;
+  height: 31px;
+  animation: coinWaveLeapHigh 2.35s cubic-bezier(0.37, 0, 0.63, 1) 0.86s infinite;
+}
+
+.coin5 {
+  left: 74%;
+  width: 27px;
+  height: 27px;
+  animation: coinWaveLeap 2.25s cubic-bezier(0.37, 0, 0.63, 1) 1.28s infinite;
+}
+
+.coin6 {
+  left: 86%;
+  width: 24px;
+  height: 24px;
+  animation: coinWaveLeap 2.0s cubic-bezier(0.37, 0, 0.63, 1) 1.04s infinite;
+}
+
+@keyframes coinSpin3d {
+  0% {
+    transform: rotateY(0deg);
+  }
+  100% {
+    transform: rotateY(360deg);
+  }
+}
+
+@keyframes coinWaveLeap {
+  0% {
+    opacity: 0;
+    transform: translate3d(-14px, 34px, 0) scale(0.62);
+  }
+  20% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(6px, -46px, 0) scale(1.04);
+  }
+  82% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(22px, 28px, 0) scale(0.68);
+  }
+}
+
+@keyframes coinWaveLeapHigh {
+  0% {
+    opacity: 0;
+    transform: translate3d(-12px, 38px, 0) scale(0.68);
+  }
+  22% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(8px, -62px, 0) scale(1.08);
+  }
+  82% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(24px, 30px, 0) scale(0.7);
+  }
+}
+
+/* Bottom Developer Credit Pill (Frosted, high-contrast, cleanly above bottom rim) */
+.footerCredit {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px 14px;
+}
+
+.creditBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: var(--radius-full);
+  background-color: color-mix(in srgb, var(--bg-card) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  animation: textRiseIn 460ms var(--ease-out) 2.05s forwards;
+}
+
+.creditDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-brand);
+  flex-shrink: 0;
+}
+
+.creditAuthor {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Reduced Motion Fallback */
+@media (prefers-reduced-motion: reduce) {
+  .swimmerLayer,
+  .sideBubblesLayer {
+    display: none;
+  }
+  .happyMascotLayer,
+  .settleHalo,
+  .podiumShadow,
+  .wordmark,
+  .subtitle,
+  .tagline,
+  .enterBtnWrap,
+  .creditBadge,
+  .waveBackWrap,
+  .waveMidWrap,
+  .waveFrontWrap {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .happyFloatInner,
+  .coinSpin {
+    animation: none;
+  }
+  .coinArc {
+    animation: none;
+    opacity: 0.85;
+    transform: translate3d(0, -16px, 0);
+  }
+}

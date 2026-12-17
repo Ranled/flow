@@ -1,0 +1,46 @@
+.track {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-raised);
+  overflow: hidden;
+}
+
+.h6 {
+  height: 6px;
+}
+
+.h8 {
+  height: 8px;
+}
+
+.h10 {
+  height: 10px;
+}
+
+.fill {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-full);
+  transform-origin: left center;
+  transition:
+    transform var(--dur-enter) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+  will-change: transform;
+}
+
+.calm {
+  background-color: var(--semantic-positive);
+}
+
+.cozy {
+  background-color: var(--swatch-aqua);
+}
+
+.nearBrim {
+  background-color: var(--semantic-warning);
+}
+
+.overBrim {
+  background-color: var(--semantic-negative);
+}

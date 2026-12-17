@@ -1,0 +1,84 @@
+{
+  "voice": "en-US-AvaMultilingualNeural",
+  "rate": "-10%",
+  "total_duration": 51.737,
+  "beats": [
+    {
+      "id": 1,
+      "key": "hook",
+      "text": "Meet FLOW. A calm money tracker built to show where your money really goes.",
+      "start": 0.0,
+      "speech_start": 0.45,
+      "speech_end": 5.625,
+      "end": 6.525,
+      "duration": 6.525,
+      "spoken_duration": 5.175
+    },
+    {
+      "id": 2,
+      "key": "home",
+      "text": "See your banks, e-wallets, and cash together in one quiet, uncluttered view.",
+      "start": 6.525,
+      "speech_start": 6.875,
+      "speech_end": 12.833,
+      "end": 13.683,
+      "duration": 7.158,
+      "spoken_duration": 5.958
+    },
+    {
+      "id": 3,
+      "key": "ai_chat",
+      "text": "Have a question? Just ask Flow. It reads your ledger offline and explains your spending right away.",
+      "start": 13.683,
+      "speech_start": 14.083,
+      "speech_end": 21.014,
+      "end": 21.964,
+      "duration": 8.281,
+      "spoken_duration": 6.931
+    },
+    {
+      "id": 4,
+      "key": "summary",
+      "text": "Select any expenses to build a clean summary, showing the exact places every peso went.",
+      "start": 21.964,
+      "speech_start": 22.314,
+      "speech_end": 28.77,
+      "end": 29.62,
+      "duration": 7.656,
+      "spoken_duration": 6.456
+    },
+    {
+      "id": 5,
+      "key": "multibiz_aquarium",
+      "text": "Keep personal life and every business strictly separate, while your Flow Aquarium grows with your savings.",
+      "start": 29.62,
+      "speech_start": 29.97,
+      "speech_end": 36.867,
+      "end": 37.767,
+      "duration": 8.146,
+      "spoken_duration": 6.896
+    },
+    {
+      "id": 6,
+      "key": "proof_number",
+      "text": "Every wallet, every category, every goal \u2014 one hundred percent clear, in default or monochrome.",
+      "start": 37.767,
+      "speech_start": 38.117,
+      "speech_end": 44.554,
+      "end": 45.404,
+      "duration": 7.637,
+      "spoken_duration": 6.437
+    },
+    {
+      "id": 7,
+      "key": "cta",
+      "text": "Go with the FLOW. Download FLOW for Android.",
+      "start": 45.404,
+      "speech_start": 45.854,
+      "speech_end": 49.337,
+      "end": 51.737,
+      "duration": 6.333,
+      "spoken_duration": 3.483
+    }
+  ]
+}

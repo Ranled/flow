@@ -1,0 +1,504 @@
+/* Interactive FLOW Aquarium Tank — 100% tokens.css variables (Default + Monochrome) */
+
+.tankShell {
+  position: relative;
+  width: 100%;
+  height: 276px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+  user-select: none;
+  touch-action: manipulation;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bg-yellow-tint) 48%, var(--bg-card)) 0%,
+    color-mix(in srgb, var(--bg-blue-tint) 76%, var(--bg-card)) 44%,
+    color-mix(in srgb, var(--accent-brand) 36%, var(--bg-blue-tint)) 100%
+  );
+  transition: background var(--dur-enter) var(--ease-out);
+}
+
+.tankRadiant {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-yellow) 42%, var(--bg-card)) 0%,
+    color-mix(in srgb, var(--bg-blue-tint) 68%, var(--bg-yellow-tint)) 46%,
+    color-mix(in srgb, var(--accent-brand) 40%, var(--bg-blue-tint)) 100%
+  );
+}
+
+.tankMurky {
+  cursor: default;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bg-raised) 86%, var(--bg-page)) 0%,
+    color-mix(in srgb, var(--bg-hover) 92%, var(--text-muted)) 54%,
+    color-mix(in srgb, var(--text-secondary) 28%, var(--bg-raised)) 100%
+  );
+}
+
+/* Subtle glass rim highlight */
+.glassHighlight {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--bg-card) 80%, transparent),
+    inset 0 -14px 26px color-mix(in srgb, var(--accent-navy) 14%, transparent);
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* Diagonal sunlit water caustics */
+.caustics {
+  position: absolute;
+  inset: -12% -10% 24% -10%;
+  background:
+    linear-gradient(
+      118deg,
+      transparent 16%,
+      color-mix(in srgb, var(--bg-card) 42%, transparent) 24%,
+      transparent 34%,
+      color-mix(in srgb, var(--accent-yellow) 36%, transparent) 48%,
+      transparent 58%,
+      color-mix(in srgb, var(--bg-card) 30%, transparent) 72%,
+      transparent 82%
+    );
+  opacity: 0.72;
+  animation: causticDrift 7s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tankRadiant .caustics {
+  opacity: 0.95;
+}
+
+.tankMurky .caustics {
+  opacity: 0.14;
+}
+
+@keyframes causticDrift {
+  0% {
+    transform: translateX(-14px) skewX(-3deg);
+  }
+  100% {
+    transform: translateX(14px) skewX(3deg);
+  }
+}
+
+/* Animated water surface shimmer */
+.surfaceWave {
+  position: absolute;
+  top: 0;
+  left: -8%;
+  width: 116%;
+  height: 26px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.85;
+  animation: surfaceBob 4.8s ease-in-out infinite alternate;
+}
+
+@keyframes surfaceBob {
+  0% {
+    transform: translateX(-6px) translateY(0);
+  }
+  100% {
+    transform: translateX(6px) translateY(2px);
+  }
+}
+
+/* Rising ambient bubbles */
+.bubbleLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.bubble {
+  position: absolute;
+  bottom: 24px;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--bg-card) 82%, transparent);
+  background: radial-gradient(
+    circle at 32% 30%,
+    color-mix(in srgb, var(--bg-card) 85%, transparent) 0%,
+    color-mix(in srgb, var(--bg-card) 14%, transparent) 70%
+  );
+  animation: riseBubble var(--bubble-dur, 5.2s) linear infinite;
+  animation-delay: var(--bubble-delay, 0s);
+  opacity: 0;
+}
+
+@keyframes riseBubble {
+  0% {
+    transform: translateY(0) translateX(0) scale(0.65);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.75;
+  }
+  55% {
+    transform: translateY(-120px) translateX(5px) scale(0.95);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-240px) translateX(-4px) scale(1.06);
+    opacity: 0;
+  }
+}
+
+/* Aquatic plants & gravel floor */
+.scenerySvg {
+  position: absolute;
+  inset: auto 0 0 0;
+  width: 100%;
+  height: 92px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.kelpLeft {
+  transform-origin: 42px 92px;
+  animation: kelpSway 4.6s ease-in-out infinite alternate;
+}
+
+.kelpRight {
+  transform-origin: 344px 92px;
+  animation: kelpSway 5.4s ease-in-out infinite alternate-reverse;
+}
+
+.kelpMid {
+  transform-origin: 292px 92px;
+  animation: kelpSway 4.1s ease-in-out infinite alternate;
+}
+
+@keyframes kelpSway {
+  0% {
+    transform: rotate(-4deg);
+  }
+  100% {
+    transform: rotate(5deg);
+  }
+}
+
+/* Swimming fish layer */
+.entityLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.fishAnchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 72px;
+  height: 72px;
+  margin-left: -36px;
+  margin-top: -36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform;
+  outline: none;
+}
+
+.fishAnchor:focus-visible .fishNamePill {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px var(--accent-brand-soft);
+}
+
+.fishSpriteWrap {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  transition: opacity 280ms var(--ease-out);
+}
+
+.fishSelectedRing {
+  position: absolute;
+  inset: -4px;
+  border-radius: var(--radius-full);
+  border: 1.5px dashed color-mix(in srgb, var(--accent-primary) 55%, transparent);
+  background: color-mix(in srgb, var(--bg-card) 22%, transparent);
+  pointer-events: none;
+}
+
+.fishImg {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: var(--mascot-filter) var(--mascot-shadow);
+  transition: filter 280ms var(--ease-out);
+}
+
+.fishImgDead {
+  filter: grayscale(100%) contrast(0.92) opacity(0.56);
+}
+
+.fishImgSkinny {
+  filter: var(--mascot-filter) saturate(0.75) drop-shadow(0 4px 8px color-mix(in srgb, var(--accent-primary) 10%, transparent));
+}
+
+.crownBadge {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: var(--semantic-warning);
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--accent-primary) 24%, transparent));
+}
+
+.haloBadge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  color: var(--bg-card);
+  opacity: 0.9;
+}
+
+.sparkleDot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  color: var(--bg-card);
+  animation: twinkle 1.9s ease-in-out infinite alternate;
+}
+
+.sparkleA {
+  top: 2px;
+  right: -2px;
+}
+
+.sparkleB {
+  bottom: 8px;
+  left: -4px;
+  animation-delay: 0.8s;
+}
+
+@keyframes twinkle {
+  0% {
+    opacity: 0.25;
+    transform: scale(0.7) rotate(0deg);
+  }
+  100% {
+    opacity: 0.95;
+    transform: scale(1.15) rotate(24deg);
+  }
+}
+
+/* Upright name tag pill above fish */
+.fishNamePill {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--bg-card) 92%, transparent);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.fishNamePillSelected {
+  background: var(--accent-primary);
+  color: var(--accent-primary-ink);
+  border-color: var(--accent-primary);
+}
+
+.fishNamePillCrowned {
+  top: -31px;
+}
+
+/* Falling golden food pellets */
+.pellet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  margin-top: -5.5px;
+  border-radius: var(--radius-full);
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--bg-yellow-tint) 0%,
+    var(--accent-yellow) 52%,
+    var(--semantic-warning) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--text-primary) 26%, transparent);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--accent-primary) 20%, transparent);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Eat pop burst particle */
+.eatBurst {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  animation: popFade 900ms var(--ease-out) forwards;
+  z-index: 5;
+}
+
+@keyframes popFade {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.75);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -85%) scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -220%) scale(0.92);
+  }
+}
+
+/* Top HUD badges inside the tank */
+.hudTop {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.hudPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--bg-card) 86%, transparent);
+  border: 1px solid var(--border-hairline);
+  backdrop-filter: blur(8px);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.hudDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background-color: var(--semantic-positive);
+}
+
+.hudDotWarn {
+  background-color: var(--semantic-warning);
+}
+
+.hudDotDead {
+  background-color: var(--semantic-negative);
+}
+
+.hudHint {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  padding: 4px 9px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--bg-card) 80%, transparent);
+  border: 1px solid var(--border-hairline);
+  backdrop-filter: blur(6px);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.deadBanner {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--bg-card) 92%, transparent);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  z-index: 7;
+}
+
+.deadBannerText {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.deadBannerSub {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caustics,
+  .surfaceWave,
+  .bubble,
+  .kelpLeft,
+  .kelpRight,
+  .kelpMid,
+  .sparkleDot {
+    animation: none;
+  }
+}

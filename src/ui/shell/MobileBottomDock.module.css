@@ -1,0 +1,123 @@
+.dock {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  flex-shrink: 0;
+  background-color: color-mix(in srgb, var(--bg-card) 94%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border-hairline);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.dockInPhone {
+  position: relative;
+  display: block;
+  padding-bottom: 2px;
+}
+
+.inner {
+  height: 62px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 8px;
+}
+
+.tab {
+  position: relative;
+  height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .tab:hover:not(.tabActive) {
+    color: var(--text-secondary);
+  }
+}
+
+.tab:active {
+  transform: scale(0.94);
+}
+
+.tabActive {
+  color: var(--text-primary);
+}
+
+.tabActive::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 20px;
+  height: 2.5px;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-primary);
+}
+
+.tabLabel {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.tabActive .tabLabel {
+  font-weight: 600;
+}
+
+.addSlot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.addBtn {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  background-color: var(--accent-primary);
+  color: var(--accent-primary-ink);
+  box-shadow: 0 6px 14px rgba(17, 19, 24, 0.22);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .addBtn:hover {
+    background-color: var(--accent-primary-hover);
+    transform: translateY(-1px);
+  }
+}
+
+.addBtn:active {
+  transform: scale(0.94);
+}
+
+.addBtnActive {
+  box-shadow: 0 0 0 3px var(--bg-blue-tint);
+}
+
+@media (min-width: 768px) {
+  .dock:not(.dockInPhone) {
+    display: none;
+  }
+}

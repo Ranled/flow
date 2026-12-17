@@ -1,0 +1,294 @@
+.stage {
+  position: relative;
+  z-index: 3;
+  margin-bottom: var(--peeking-overlap, -14px);
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+  padding: 0 var(--space-3);
+}
+
+.align_left {
+  justify-content: flex-start;
+}
+
+.align_center {
+  justify-content: center;
+}
+
+.align_right {
+  justify-content: flex-end;
+}
+
+.cluster {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+.align_right .cluster {
+  flex-direction: row-reverse;
+}
+
+.mascotBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-shrink: 0;
+  pointer-events: auto;
+  border-radius: var(--radius-full);
+  padding: 0;
+  outline-offset: 4px;
+  filter: var(--mascot-filter);
+}
+
+.size_sm .mascotBtn {
+  width: 64px;
+  height: 58px;
+}
+
+.size_md .mascotBtn {
+  width: 82px;
+  height: 74px;
+}
+
+.size_lg .mascotBtn {
+  width: 104px;
+  height: 92px;
+}
+
+.tiltLayer {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transition: transform 180ms var(--ease-out);
+  will-change: transform;
+}
+
+.breathLayer {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transform-origin: center bottom;
+  animation: flowBreath 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hopping .breathLayer {
+  animation: flowHop 440ms var(--ease-out) both;
+}
+
+.mascotImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.plushImg {
+  mix-blend-mode: normal;
+  filter: var(--mascot-shadow);
+}
+
+.fallbackImg {
+  width: 84%;
+  height: 84%;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  border: 2px solid var(--bg-card);
+  box-shadow: var(--shadow-float);
+}
+
+/* Rising translucent bubbles on tap */
+.bubbles {
+  position: absolute;
+  inset: -14px 4px auto 4px;
+  height: 36px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.bubbleDot {
+  position: absolute;
+  bottom: 4px;
+  border-radius: var(--radius-full);
+  background: radial-gradient(
+    circle at 32% 32%,
+    rgba(255, 255, 255, 0.95) 0%,
+    var(--bg-blue-tint) 60%,
+    rgba(78, 100, 125, 0.35) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 6px rgba(17, 19, 24, 0.10);
+  opacity: 0;
+  animation: bubbleRise 680ms var(--ease-out) forwards;
+}
+
+.b1 {
+  left: 22%;
+  width: 7px;
+  height: 7px;
+  animation-delay: 0ms;
+}
+
+.b2 {
+  left: 52%;
+  width: 10px;
+  height: 10px;
+  animation-delay: 85ms;
+}
+
+.b3 {
+  left: 74%;
+  width: 6px;
+  height: 6px;
+  animation-delay: 165ms;
+}
+
+/* Floating contextual speech pill beside Flow */
+.speechPill {
+  position: relative;
+  pointer-events: auto;
+  margin-bottom: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 232px;
+  padding: 7px 12px;
+  border-radius: 16px 16px 16px 6px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-float);
+  color: var(--text-primary);
+  text-align: left;
+  animation: pillPop 240ms var(--ease-out) both;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.align_right .speechPill {
+  border-radius: 16px 16px 6px 16px;
+}
+
+@media (hover: hover) {
+  .speechPill:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+}
+
+.speechPill:active {
+  transform: scale(0.98);
+}
+
+.speechDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-brand);
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 5px;
+}
+
+.speechBody {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.speechText {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.32;
+  color: var(--text-secondary);
+}
+
+.speechCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-brand);
+  line-height: 1;
+}
+
+@keyframes flowBreath {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-2.5px) scaleY(1.018);
+  }
+}
+
+@keyframes flowHop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  32% {
+    transform: translateY(-8px) scale(1.04, 1.05);
+  }
+  65% {
+    transform: translateY(1px) scale(1.03, 0.96);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes bubbleRise {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.5);
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px) scale(1.1);
+  }
+}
+
+@keyframes pillPop {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breathLayer {
+    animation: none;
+  }
+  .hopping .breathLayer {
+    animation: none;
+  }
+  .bubbleDot {
+    animation: none;
+    display: none;
+  }
+  .tiltLayer {
+    transform: none !important;
+  }
+}

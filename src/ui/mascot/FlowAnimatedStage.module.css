@@ -1,0 +1,846 @@
+.stageCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 12px 10px;
+  border-radius: var(--radius-card);
+  background-color: color-mix(in srgb, var(--bg-card) 92%, transparent);
+  background-image:
+    radial-gradient(
+      circle at 18% 24%,
+      color-mix(in srgb, var(--bg-yellow-tint) 68%, transparent) 0%,
+      transparent 56%
+    ),
+    radial-gradient(
+      circle at 86% 84%,
+      color-mix(in srgb, var(--bg-blue-tint) 58%, transparent) 0%,
+      transparent 54%
+    );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.stageHero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.compact .stageHero {
+  gap: 10px;
+}
+
+/* Interactive 3D Podium Button */
+.mascotButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  height: 76px;
+  flex-shrink: 0;
+  border-radius: var(--radius-panel);
+  background-color: color-mix(in srgb, var(--bg-page) 66%, transparent);
+  border: 1px solid var(--border-hairline);
+  padding: 4px;
+  cursor: pointer;
+  overflow: visible;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.compact .mascotButton {
+  width: 76px;
+  height: 74px;
+}
+
+.mascotButtonLive {
+  padding: 2px;
+}
+
+.liveCharFill {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+@media (hover: hover) {
+  .mascotButton:hover {
+    border-color: var(--border-strong);
+    background-color: color-mix(in srgb, var(--bg-card) 85%, transparent);
+  }
+}
+
+.mascotButton:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* Soft focus ring for Analyst mode */
+.focusRingSvg {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  pointer-events: none;
+  overflow: visible;
+}
+
+.focusRingOuter {
+  fill: none;
+  stroke: var(--accent-brand);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 4;
+  opacity: 0.45;
+  transform-origin: 50% 50%;
+  animation: analystRingSpin 9s linear infinite;
+}
+
+.focusRingInner {
+  fill: color-mix(in srgb, var(--bg-blue-tint) 36%, transparent);
+  stroke: var(--accent-navy);
+  stroke-width: 1;
+  opacity: 0.35;
+  transform-origin: 50% 50%;
+  animation: analystRingPulse 2.4s ease-in-out infinite;
+}
+
+/* Subtle poke ripple ring */
+.pokeRipple {
+  position: absolute;
+  inset: 4px;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--accent-brand);
+  pointer-events: none;
+  animation: pokeRippleOut 460ms var(--ease-out) forwards;
+}
+
+/* Soft podium shadow under Flow */
+.podiumShadow {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 44px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Animation Layers (GPU transform / opacity only) */
+.pokeLayer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 82%;
+  will-change: transform;
+}
+
+.poking {
+  animation: flowPokeSquish 440ms var(--ease-out) both;
+}
+
+.typingLayer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 80%;
+  will-change: transform;
+}
+
+.typingActive {
+  animation: flowTypingWiggle 720ms ease-in-out infinite;
+}
+
+.reactionLayer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 82%;
+  will-change: transform;
+  filter: var(--mascot-filter);
+}
+
+.reaction_curious {
+  animation: flowCurious 3.2s ease-in-out infinite;
+}
+
+.reaction_thinking {
+  animation: flowThinking 2.1s ease-in-out infinite;
+}
+
+.reaction_happy {
+  animation: flowHappyJump 1.6s var(--ease-out) infinite;
+}
+
+.reaction_excited {
+  animation: flowExcitedJump 1.25s var(--ease-out) infinite;
+}
+
+.reaction_analyst {
+  animation: flowAnalystSway 3.4s ease-in-out infinite;
+}
+
+.reaction_coach {
+  animation: flowCoachNod 2.8s ease-in-out infinite;
+}
+
+.reaction_careful {
+  animation: flowCarefulWobble 2.2s ease-in-out infinite;
+}
+
+.mascotImage {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  filter: var(--mascot-shadow);
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.fallbackImage {
+  width: 82%;
+  height: 82%;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+  border: 1px solid var(--border-hairline);
+}
+
+/* ==========================================================================
+   Animated SVG Micro-Accents (Thinking Bubbles, Droplet/Coins, Sweat-Drop)
+   ========================================================================== */
+.accentLayer {
+  position: absolute;
+  inset: -6px -4px -2px -4px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.thoughtSvg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.thoughtBubble {
+  fill: color-mix(in srgb, var(--bg-blue-tint) 75%, var(--bg-card));
+  stroke: var(--accent-brand);
+  stroke-width: 1.2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flowThoughtBubble 1.8s ease-in-out infinite;
+}
+
+.thoughtB1 {
+  animation-delay: 0ms;
+}
+
+.thoughtB2 {
+  animation-delay: 320ms;
+}
+
+.thoughtB3 {
+  animation-delay: 640ms;
+}
+
+.joySvg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.joyDroplet {
+  fill: color-mix(in srgb, var(--bg-blue-tint) 85%, var(--bg-card));
+  stroke: var(--accent-brand);
+  stroke-width: 1;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flowAccentRise 1.6s var(--ease-out) infinite;
+}
+
+.joyCoin {
+  fill: var(--accent-yellow);
+  stroke: var(--accent-navy);
+  stroke-width: 1.1;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flowAccentRise 1.6s var(--ease-out) infinite;
+}
+
+.joyA1 {
+  animation-delay: 0ms;
+}
+
+.joyA2 {
+  animation-delay: 420ms;
+}
+
+.joyA3 {
+  animation-delay: 840ms;
+}
+
+.excitedAccent .joyDroplet,
+.excitedAccent .joyCoin {
+  animation-duration: 1.2s;
+}
+
+.sweatSvg {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 24px;
+  overflow: visible;
+}
+
+.sweatDrop {
+  fill: color-mix(in srgb, var(--bg-blue-tint) 88%, var(--bg-card));
+  stroke: var(--accent-brand);
+  stroke-width: 1.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flowSweatDrop 2.1s ease-in-out infinite;
+}
+
+.sweatGlint {
+  fill: var(--bg-card);
+  opacity: 0.9;
+}
+
+/* ==========================================================================
+   Right Info Column: Mood Badge + Live Status Caption
+   ========================================================================== */
+.stageMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.badgeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.moodBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-raised);
+  border: 1px solid var(--border-hairline);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.moodDot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-brand);
+  flex-shrink: 0;
+}
+
+.dot_thinking {
+  background-color: var(--accent-navy);
+  animation: dotPulse 1s ease-in-out infinite;
+}
+
+.dot_happy,
+.dot_excited {
+  background-color: var(--semantic-positive);
+}
+
+.dot_careful {
+  background-color: var(--semantic-warning);
+}
+
+.dot_analyst {
+  background-color: var(--accent-navy);
+}
+
+.dot_coach {
+  background-color: var(--accent-brand);
+}
+
+.dot_curious {
+  background-color: var(--accent-brand);
+}
+
+/* Live facial expression dot tones */
+.dot_expr_smile {
+  background-color: var(--semantic-positive);
+}
+
+.dot_expr_curious {
+  background-color: var(--accent-brand);
+}
+
+.dot_expr_thinking {
+  background-color: var(--accent-navy);
+  animation: dotPulse 1s ease-in-out infinite;
+}
+
+.dot_expr_sad {
+  background-color: var(--swatch-aqua);
+}
+
+.dot_expr_angry {
+  background-color: var(--semantic-negative);
+}
+
+.dot_expr_surprised {
+  background-color: var(--semantic-warning);
+}
+
+/* Tiny unobtrusive Live / 3D toggle */
+.modeToggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-full);
+  background-color: color-mix(in srgb, var(--bg-page) 86%, transparent);
+  border: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+}
+
+.modeBtn {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-full);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-muted);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .modeBtn:hover:not(.modeBtnActive) {
+    color: var(--text-primary);
+  }
+}
+
+.modeBtnActive {
+  background-color: var(--bg-hero-dark);
+  color: var(--text-on-dark);
+}
+
+.modeBtn:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+}
+
+.caption {
+  font-size: 12px;
+  line-height: 1.38;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   Compact 6-Expression Switcher Grid (3x2 · Zero Overflow on 396px Phone)
+   ========================================================================== */
+.pillRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.reactionPill {
+  height: 26px;
+  padding: 0 6px;
+  gap: 5px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-hairline);
+  background-color: color-mix(in srgb, var(--bg-page) 82%, transparent);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.pillDot {
+  width: 5px;
+  height: 5px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.pillDotActive {
+  opacity: 1;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-on-dark) 45%, transparent);
+}
+
+@media (hover: hover) {
+  .reactionPill:hover:not(.reactionPillActive) {
+    background-color: var(--bg-hover);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+}
+
+.reactionPill:active {
+  transform: scale(0.95);
+}
+
+.reactionPillActive {
+  background-color: var(--bg-hero-dark);
+  border-color: var(--bg-hero-dark);
+  color: var(--text-on-dark);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   7 Distinct Silky Keyframe Animations (GPU transform & opacity ONLY)
+   ========================================================================== */
+@keyframes flowCurious {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+  35% {
+    transform: translateY(-3.5px) rotate(-3.5deg) scale(1.015, 1.025);
+  }
+  70% {
+    transform: translateY(-1.5px) rotate(2.8deg) scale(1.01, 0.99);
+  }
+}
+
+@keyframes flowTypingWiggle {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translateY(-3px) rotate(-4deg) scale(1.03);
+  }
+  50% {
+    transform: translateY(-1px) rotate(3.5deg) scale(1.02);
+  }
+  75% {
+    transform: translateY(-2.5px) rotate(-2deg) scale(1.025);
+  }
+}
+
+@keyframes flowThinking {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-4px) rotate(5deg) scale(1.02, 0.985);
+  }
+}
+
+@keyframes flowHappyJump {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  18% {
+    transform: translateY(2px) scale(1.06, 0.93);
+  }
+  44% {
+    transform: translateY(-9px) scale(0.95, 1.07);
+  }
+  70% {
+    transform: translateY(1px) scale(1.03, 0.97);
+  }
+}
+
+@keyframes flowExcitedJump {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+  16% {
+    transform: translateY(2.5px) rotate(-2deg) scale(1.08, 0.91);
+  }
+  42% {
+    transform: translateY(-11px) rotate(4deg) scale(0.94, 1.08);
+  }
+  66% {
+    transform: translateY(1px) rotate(-3deg) scale(1.05, 0.95);
+  }
+  82% {
+    transform: translateY(-5px) rotate(2deg) scale(0.98, 1.03);
+  }
+}
+
+@keyframes flowAnalystSway {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  33% {
+    transform: translateY(-2px) rotate(-2.2deg) scale(1.035);
+  }
+  66% {
+    transform: translateY(-1px) rotate(2.2deg) scale(1.025);
+  }
+}
+
+@keyframes flowCoachNod {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+  24% {
+    transform: translateY(2.5px) rotate(2.6deg) scale(1.025, 0.975);
+  }
+  48% {
+    transform: translateY(-2px) rotate(-1.2deg) scale(0.99, 1.02);
+  }
+  68% {
+    transform: translateY(1.5px) rotate(1.8deg) scale(1.015, 0.985);
+  }
+}
+
+@keyframes flowCarefulWobble {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg) scale(1, 1);
+  }
+  25% {
+    transform: translateX(-2.5px) rotate(-4deg) scale(1.02, 0.98);
+  }
+  50% {
+    transform: translateX(0) translateY(1px) rotate(0deg) scale(1.01, 0.99);
+  }
+  75% {
+    transform: translateX(2.5px) rotate(4deg) scale(1.02, 0.98);
+  }
+}
+
+@keyframes flowPokeSquish {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  26% {
+    transform: translateY(4px) scale(1.13, 0.86);
+  }
+  56% {
+    transform: translateY(-11px) scale(0.92, 1.1);
+  }
+  80% {
+    transform: translateY(1.5px) scale(1.04, 0.96);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes pokeRippleOut {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.76);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.24);
+  }
+}
+
+@keyframes flowThoughtBubble {
+  0% {
+    opacity: 0;
+    transform: translateY(5px) scale(0.6);
+  }
+  32% {
+    opacity: 0.92;
+    transform: translateY(-3px) scale(1);
+  }
+  75% {
+    opacity: 0.72;
+    transform: translateY(-11px) scale(1.06);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-17px) scale(0.9);
+  }
+}
+
+@keyframes flowAccentRise {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.65);
+  }
+  28% {
+    opacity: 0.95;
+    transform: translateY(-4px) scale(1.05);
+  }
+  80% {
+    opacity: 0.55;
+    transform: translateY(-15px) scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.8);
+  }
+}
+
+@keyframes flowSweatDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.75);
+  }
+  25% {
+    opacity: 0.95;
+    transform: translateY(0) scale(1);
+  }
+  75% {
+    opacity: 0.85;
+    transform: translateY(6px) scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.82);
+  }
+}
+
+@keyframes analystRingSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes analystRingPulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.48;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes dotPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+/* ==========================================================================
+   Full-Width Desktop Split Column Polish
+   ========================================================================== */
+@media (min-width: 960px) {
+  :global([data-shell-mode='full']) .stageCard {
+    padding: var(--space-4);
+    gap: var(--space-3);
+  }
+
+  :global([data-shell-mode='full']) .stageHero {
+    flex-direction: column;
+    text-align: center;
+    gap: var(--space-3);
+  }
+
+  :global([data-shell-mode='full']) .mascotButton {
+    width: 112px;
+    height: 108px;
+  }
+
+  :global([data-shell-mode='full']) .podiumShadow {
+    width: 64px;
+    height: 9px;
+  }
+
+  :global([data-shell-mode='full']) .stageMeta {
+    align-items: center;
+  }
+
+  :global([data-shell-mode='full']) .badgeRow {
+    justify-content: center;
+  }
+
+  :global([data-shell-mode='full']) .caption {
+    -webkit-line-clamp: 3;
+  }
+}
+
+/* ==========================================================================
+   Reduced Motion Safety
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .reactionLayer,
+  .typingActive,
+  .poking,
+  .pokeRipple,
+  .thoughtBubble,
+  .joyDroplet,
+  .joyCoin,
+  .sweatDrop,
+  .focusRingOuter,
+  .focusRingInner,
+  .dot_thinking,
+  .dot_expr_thinking {
+    animation: none;
+  }
+
+  .thoughtBubble,
+  .joyDroplet,
+  .joyCoin,
+  .sweatDrop {
+    opacity: 0.7;
+  }
+}

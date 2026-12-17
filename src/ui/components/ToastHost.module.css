@@ -1,0 +1,111 @@
+.host {
+  position: fixed;
+  left: 50%;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 55;
+  width: min(calc(100vw - 32px), 400px);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .host:not(.hostInPhone) {
+    bottom: var(--space-6);
+  }
+}
+
+.hostInPhone {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 78px;
+  transform: none;
+  width: auto;
+  z-index: 55;
+}
+
+.toast {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 100%;
+  padding: 10px var(--space-3) 10px var(--space-4);
+  border-radius: var(--radius-control);
+  background-color: var(--bg-hero-dark);
+  color: var(--text-on-dark);
+  border: 1px solid var(--border-on-dark);
+  box-shadow: var(--shadow-float);
+  font-size: 13px;
+  line-height: 1.4;
+  animation: toastEnter var(--dur-menu) var(--ease-out);
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.undoBtn {
+  height: 28px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-on-dark);
+  border: 1px solid var(--border-on-dark);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .undoBtn:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.undoBtn:active {
+  transform: scale(0.97);
+}
+
+.closeBtn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  color: var(--text-on-dark-muted);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .closeBtn:hover {
+    color: var(--text-on-dark);
+    background-color: rgba(255, 255, 255, 0.10);
+  }
+}
+
+@keyframes toastEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
