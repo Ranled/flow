@@ -32,7 +32,8 @@ android/app/src/main/assets/capacitor.config.json
 android/app/src/main/assets/capacitor.plugins.json
 android/app/src/main/res/xml/config.xml
 
-# Expo / mobile generated artifacts
+# Expo / mobile nested repository (separate git repo)
+/mobile/
 mobile/.expo/
 mobile/dist/
 mobile/web-build/
