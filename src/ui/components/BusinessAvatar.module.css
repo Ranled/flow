@@ -1,0 +1,77 @@
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+}
+
+.hasLogo {
+  background-color: var(--bg-page);
+}
+
+.logoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dot {
+  border-radius: var(--radius-full);
+  display: block;
+}
+
+/* Sizes */
+.xs {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.xs.hasLogo {
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-card);
+}
+
+.xs .dot {
+  width: 7px;
+  height: 7px;
+}
+
+.sm {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+
+.sm .dot {
+  width: 8px;
+  height: 8px;
+}
+
+.md {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.md .dot {
+  width: 10px;
+  height: 10px;
+}
+
+.lg {
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+}
+
+.lg .dot {
+  width: 16px;
+  height: 16px;
+}

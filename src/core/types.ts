@@ -51,6 +51,7 @@ export interface BusinessProfile {
   id: string;
   name: string;
   swatch: CategorySwatch;
+  logoDataUrl?: string;
 }
 
 export interface Wallet {

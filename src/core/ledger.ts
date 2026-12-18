@@ -63,7 +63,7 @@ function resolveBusinessId<T extends BusinessScopedItem>(
   businessId?: string,
   fallbackBusinessId: string = LEGACY_BUSINESS_ID,
 ): string {
-  if (businessId) return businessId;
+  if (businessId !== undefined) return businessId;
   const firstBusinessItem = items.find((item) => item.workspace === 'business');
   return firstBusinessItem?.businessId ?? fallbackBusinessId;
 }
@@ -72,7 +72,7 @@ export function getActiveBusiness(snapshot: FlowSnapshot): BusinessProfile {
   const list = snapshot.businesses ?? [];
   return (
     list.find((biz) => biz.id === snapshot.activeBusinessId) ??
-    list[0] ?? { id: LEGACY_BUSINESS_ID, name: 'Site Works Co.', swatch: 'slate' }
+    list[0] ?? { id: '', name: 'No business', swatch: 'slate' }
   );
 }
 

@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { webHaptics } from '../../../adapters/web/webHaptics';
-import { CURRENCIES, DEFAULT_CURRENCY, SWATCH_VARS } from '../../../core/constants';
+import { CURRENCIES, DEFAULT_CURRENCY } from '../../../core/constants';
 import {
   computeWalletBalance,
   getActiveBusiness,
@@ -26,6 +26,7 @@ import {
 } from '../../../core/moneyFormat';
 import type { Category, CurrencyCode, TransactionType } from '../../../core/types';
 import { useFlowStore } from '../../../state/useFlowStore';
+import { BusinessAvatar } from '../../components/BusinessAvatar';
 import { CategoryBadge } from '../../components/CategoryBadge';
 import { MoneyAmount } from '../../components/MoneyAmount';
 import { TactileCard } from '../../components/TactileCard';
@@ -443,15 +444,8 @@ export function AddFlowRoute() {
             .join(' ')}
           aria-label={`Logging into ${scopeLabel}`}
         >
-          {activeWorkspace === 'business' ? (
-            <span
-              className={styles.businessDot}
-              style={{
-                backgroundColor:
-                  SWATCH_VARS[activeBusiness.swatch] ?? 'var(--business-rail)',
-              }}
-              aria-hidden="true"
-            />
+          {activeWorkspace === 'business' && snapshot.businesses.length > 0 ? (
+            <BusinessAvatar business={activeBusiness} size="xs" />
           ) : (
             <Lock size={13} strokeWidth={1.5} aria-hidden="true" />
           )}
@@ -614,8 +608,13 @@ export function AddFlowRoute() {
                 <div className={styles.section}>
                   <div className={styles.sectionHeader}>
                     <span className={styles.sectionLabel}>Where</span>
-                    <span className={styles.sectionMeta}>
-                      {selectedCategory?.name ?? 'Choose category'}
+                    <span className={styles.sectionHeaderRight}>
+                      <span className={styles.sectionMeta}>
+                        {selectedCategory?.name ?? 'Choose category'}
+                      </span>
+                      <Link to="/settings#categories" className={styles.manageLink}>
+                        Edit
+                      </Link>
                     </span>
                   </div>
 

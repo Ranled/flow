@@ -915,6 +915,18 @@ function normalizeCurrency(currency: unknown): CurrencyCode {
     : DEFAULT_CURRENCY;
 }
 
+const MAX_LOGO_DATA_URL_LENGTH = 260_000;
+
+export function sanitizeLogoDataUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > MAX_LOGO_DATA_URL_LENGTH) return undefined;
+  if (!/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,/i.test(trimmed)) {
+    return undefined;
+  }
+  return trimmed;
+}
+
 /**
  * Migration helper. Accepts any previously saved snapshot (including ones saved before
  * multi-business support or using legacy 'light' | 'dark' themes) and returns one that
@@ -950,8 +962,9 @@ export function normalizeSnapshot(raw: RawFlowSnapshot): FlowSnapshot {
         : 0,
   };
 
-  let businesses: BusinessProfile[] = Array.isArray(raw.businesses)
-    ? raw.businesses.filter(
+  const hasExplicitBusinessesArray = Array.isArray(raw.businesses);
+  let businesses: BusinessProfile[] = hasExplicitBusinessesArray
+    ? (raw.businesses as BusinessProfile[]).filter(
         (biz) =>
           biz && typeof biz.id === 'string' && biz.id.length > 0 && typeof biz.name === 'string',
       )
@@ -964,17 +977,25 @@ export function normalizeSnapshot(raw: RawFlowSnapshot): FlowSnapshot {
     wallets.length === 0 &&
     transactions.length === 0;
 
-  if (businesses.length === 0 && !isBlankPreOnboarding) {
+  // Only backfill a default business for genuine pre-multi-business legacy snapshots
+  // (where `businesses` was not an array yet). If the user explicitly deleted all
+  // businesses (`businesses: []`), respect that empty array on reload.
+  if (!hasExplicitBusinessesArray && businesses.length === 0 && !isBlankPreOnboarding) {
     legacyDemo = preferences.demoMode;
     businesses = legacyDemo
       ? [createSeedBusinesses()[0]]
       : [{ id: FRESH_BUSINESS_ID, name: 'My business', swatch: 'slate' }];
   }
 
-  businesses = businesses.map((biz) => ({
-    ...biz,
-    swatch: isCategorySwatch(biz.swatch) ? biz.swatch : 'slate',
-  }));
+  businesses = businesses.map((biz) => {
+    const cleanLogo = sanitizeLogoDataUrl(biz.logoDataUrl);
+    return {
+      id: biz.id,
+      name: biz.name.trim() || 'Business',
+      swatch: isCategorySwatch(biz.swatch) ? biz.swatch : 'slate',
+      ...(cleanLogo ? { logoDataUrl: cleanLogo } : {}),
+    };
+  });
 
   const defaultId = businesses[0]?.id ?? '';
   const stamp = <T extends { workspace: WorkspaceScope; businessId?: string }>(items: T[]): T[] =>

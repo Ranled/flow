@@ -864,4 +864,115 @@ describe('From-scratch first launch & persistent user storage', () => {
     expect(wiped.wallets).toHaveLength(0);
     expect(wiped.transactions).toHaveLength(0);
   });
+
+  it('preserves existing v1 user progress on upgrade and supports renaming wallets/categories, deleting default categories, and editing/logo/deleting businesses', async () => {
+    const sampleLogo =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    // Simulate a pre-upgrade v1 snapshot saved by the older APK (no logoDataUrl fields yet)
+    const preUpgradeSnap = createSeedSnapshot(REF_DATE);
+    let savedJson: string | null = serializeBackupJson(preUpgradeSnap);
+    const memoryAdapter = {
+      async load() {
+        return savedJson ? parseBackupJson(savedJson) : null;
+      },
+      async save(snapshot: ReturnType<typeof createBlankInitialSnapshot>) {
+        savedJson = serializeBackupJson(snapshot);
+      },
+      async clear() {
+        savedJson = null;
+      },
+    };
+
+    // Hydrate from pre-upgrade storage -> zero data lost
+    await useFlowStore.getState().hydrate(memoryAdapter);
+    const hydrated = useFlowStore.getState().snapshot;
+    expect(hydrated.transactions).toHaveLength(preUpgradeSnap.transactions.length);
+    expect(hydrated.wallets).toHaveLength(preUpgradeSnap.wallets.length);
+    expect(hydrated.businesses).toHaveLength(2);
+
+    // 1. Rename an existing wallet (and ignore empty rename)
+    useFlowStore.getState().updateWallet('w-p-bank', { name: 'BPI Payroll' });
+    expect(
+      useFlowStore.getState().snapshot.wallets.find((w) => w.id === 'w-p-bank')?.name,
+    ).toBe('BPI Payroll');
+    useFlowStore.getState().updateWallet('w-p-bank', { name: '   ' });
+    expect(
+      useFlowStore.getState().snapshot.wallets.find((w) => w.id === 'w-p-bank')?.name,
+    ).toBe('BPI Payroll');
+
+    // 2. Rename a default category and delete another default category safely
+    useFlowStore.getState().updateCategory('cat-p-coffee', {
+      name: 'Cafe & Drinks',
+      swatch: 'aqua',
+      icon: 'coffee',
+    });
+    const renamedCat = useFlowStore
+      .getState()
+      .snapshot.categories.find((c) => c.id === 'cat-p-coffee');
+    expect(renamedCat?.name).toBe('Cafe & Drinks');
+    expect(renamedCat?.swatch).toBe('aqua');
+
+    // Delete built-in default category 'cat-p-food' (which has existing transactions & a guard)
+    const txCountBefore = useFlowStore.getState().snapshot.transactions.length;
+    useFlowStore.getState().deleteCategory('cat-p-food');
+    const afterCatDelete = useFlowStore.getState().snapshot;
+    expect(afterCatDelete.categories.some((c) => c.id === 'cat-p-food')).toBe(false);
+    expect(afterCatDelete.guards.some((g) => g.categoryId === 'cat-p-food')).toBe(false);
+    // Existing transactions remain intact and degrade cleanly to Uncategorized in insights
+    expect(afterCatDelete.transactions).toHaveLength(txCountBefore);
+    const insightsAfter = computeInsights(afterCatDelete, 'personal', 7, REF_DATE);
+    expect(insightsAfter.byCategory.some((c) => c.name === 'Uncategorized')).toBe(true);
+
+    // 3. Edit a business (rename + swatch + logo), then clear logo, and add a new business with logo
+    useFlowStore.getState().updateBusiness(SITEWORKS_BUSINESS_ID, {
+      name: 'Site Works Builders',
+      swatch: 'terracotta',
+      logoDataUrl: sampleLogo,
+    });
+    const editedBiz = useFlowStore
+      .getState()
+      .snapshot.businesses.find((b) => b.id === SITEWORKS_BUSINESS_ID);
+    expect(editedBiz?.name).toBe('Site Works Builders');
+    expect(editedBiz?.swatch).toBe('terracotta');
+    expect(editedBiz?.logoDataUrl).toBe(sampleLogo);
+
+    const addedBiz = useFlowStore.getState().addBusiness('Flow Studio', 'indigo', sampleLogo);
+    expect(addedBiz.logoDataUrl).toBe(sampleLogo);
+
+    // 4. Delete a business -> removes only that business's records; Personal and remaining businesses stay intact
+    useFlowStore.getState().deleteBusiness(KIOSK_BUSINESS_ID);
+    const afterBizDelete = useFlowStore.getState().snapshot;
+    expect(afterBizDelete.businesses.some((b) => b.id === KIOSK_BUSINESS_ID)).toBe(false);
+    expect(afterBizDelete.wallets.some((w) => w.businessId === KIOSK_BUSINESS_ID)).toBe(false);
+    expect(afterBizDelete.transactions.some((tx) => tx.businessId === KIOSK_BUSINESS_ID)).toBe(
+      false,
+    );
+    expect(afterBizDelete.wallets.some((w) => w.id === 'w-p-bank')).toBe(true);
+
+    // 5. Reload from persisted storage -> deleted default category, renamed wallet/category, and business logo all survive reload
+    useFlowStore.setState({ snapshot: createBlankInitialSnapshot(), hydrated: false });
+    await useFlowStore.getState().hydrate(memoryAdapter);
+    const reloaded = useFlowStore.getState().snapshot;
+    expect(reloaded.wallets.find((w) => w.id === 'w-p-bank')?.name).toBe('BPI Payroll');
+    expect(reloaded.categories.find((c) => c.id === 'cat-p-coffee')?.name).toBe('Cafe & Drinks');
+    expect(reloaded.categories.some((c) => c.id === 'cat-p-food')).toBe(false);
+    expect(reloaded.businesses.find((b) => b.id === SITEWORKS_BUSINESS_ID)?.logoDataUrl).toBe(
+      sampleLogo,
+    );
+    expect(reloaded.businesses.some((b) => b.id === KIOSK_BUSINESS_ID)).toBe(false);
+
+    // 6. Deleting all remaining businesses falls back cleanly to personal and stays empty across reload
+    for (const biz of [...reloaded.businesses]) {
+      useFlowStore.getState().deleteBusiness(biz.id);
+    }
+    expect(useFlowStore.getState().snapshot.businesses).toHaveLength(0);
+    expect(useFlowStore.getState().snapshot.activeWorkspace).toBe('personal');
+    expect(useFlowStore.getState().snapshot.activeBusinessId).toBe('');
+
+    useFlowStore.setState({ snapshot: createBlankInitialSnapshot(), hydrated: false });
+    await useFlowStore.getState().hydrate(memoryAdapter);
+    expect(useFlowStore.getState().snapshot.businesses).toHaveLength(0);
+    expect(useFlowStore.getState().snapshot.activeWorkspace).toBe('personal');
+  });
 });

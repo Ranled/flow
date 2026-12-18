@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flow-pwa-v2';
+const CACHE_NAME = 'flow-pwa-v3';
 const CORE_SHELL = [
   '/',
   '/home',

@@ -65,24 +65,24 @@ async function idbGet(): Promise<string | null> {
   });
 }
 
-async function idbSet(serialized: string): Promise<void> {
+async function idbSet(serialized: string): Promise<boolean> {
   const db = await openIdb();
-  if (!db) return;
+  if (!db) return false;
   return new Promise((resolve) => {
     try {
       const tx = db.transaction(IDB_STORE, 'readwrite');
       tx.objectStore(IDB_STORE).put(serialized, IDB_KEY);
       tx.oncomplete = () => {
         db.close();
-        resolve();
+        resolve(true);
       };
       tx.onerror = () => {
         db.close();
-        resolve();
+        resolve(false);
       };
     } catch {
       db.close();
-      resolve();
+      resolve(false);
     }
   });
 }
@@ -150,15 +150,27 @@ export const webStorage: StorageAdapter = {
 
   async save(snapshot: FlowSnapshot): Promise<void> {
     const serialized = serializeBackupJson(snapshot);
+    let localStorageSaved = false;
     if (hasLocalStorage()) {
       try {
         window.localStorage.setItem(SNAPSHOT_KEY, serialized);
         window.localStorage.setItem(THEME_KEY, snapshot.preferences.theme);
+        localStorageSaved = true;
       } catch {
-        // Ignore storage quota or private-mode errors safely.
+        // Quota or private-mode error; IndexedDB mirror below will hold the full snapshot.
       }
     }
-    await idbSet(serialized);
+    const idbSaved = await idbSet(serialized);
+    // If localStorage couldn't fit the updated snapshot (e.g. quota) but IndexedDB succeeded,
+    // remove any stale localStorage copy so load() never shadows newer IndexedDB data.
+    if (!localStorageSaved && idbSaved && hasLocalStorage()) {
+      try {
+        window.localStorage.removeItem(SNAPSHOT_KEY);
+        window.localStorage.setItem(THEME_KEY, snapshot.preferences.theme);
+      } catch {
+        // Ignore storage errors safely.
+      }
+    }
   },
 
   async clear(): Promise<void> {

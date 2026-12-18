@@ -8,6 +8,7 @@ import {
   Check,
   CreditCard,
   Landmark,
+  Pencil,
   Plus,
   Shield,
   Star,
@@ -15,6 +16,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { webHaptics } from '../../../adapters/web/webHaptics';
+import { CURRENCIES } from '../../../core/constants';
 import {
   computeTotalBalance,
   computeWalletBalance,
@@ -23,11 +25,20 @@ import {
   getWorkspaceWallets,
 } from '../../../core/ledger';
 import { getCurrencySymbol, parseMajorToMinor } from '../../../core/moneyFormat';
-import type { Wallet, WalletFinish, WalletType } from '../../../core/types';
+import type { CurrencyCode, Wallet, WalletFinish, WalletType } from '../../../core/types';
 import { useFlowStore } from '../../../state/useFlowStore';
 import { BottomSheet } from '../../components/BottomSheet';
+import { BusinessAvatar } from '../../components/BusinessAvatar';
 import { MoneyAmount } from '../../components/MoneyAmount';
 import styles from './WalletsRoute.module.css';
+
+function formatMinorForInput(amountMinor: number, currency: CurrencyCode): string {
+  const decimals = CURRENCIES[currency]?.decimals ?? 2;
+  const safe = Number.isFinite(amountMinor) ? Math.round(amountMinor) : 0;
+  if (decimals === 0) return String(safe);
+  const value = safe / 10 ** decimals;
+  return Number.isInteger(value) ? String(value) : value.toFixed(decimals);
+}
 
 const WALLET_TYPE_LABELS: Record<WalletType, string> = {
   bank: 'Bank account',
@@ -99,6 +110,7 @@ export function WalletsRoute() {
 
   const [featuredId, setFeaturedId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [editingWalletId, setEditingWalletId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [walletType, setWalletType] = useState<WalletType>('bank');
   const [finish, setFinish] = useState<WalletFinish>('slate');
@@ -161,6 +173,7 @@ export function WalletsRoute() {
   }, [walletSummaries, featuredId]);
 
   const openAddSheet = () => {
+    setEditingWalletId(null);
     setName('');
     setWalletType(activeWorkspace === 'business' ? 'business-operating' : 'bank');
     setFinish(activeWorkspace === 'business' ? 'slate' : 'charcoal');
@@ -169,6 +182,23 @@ export function WalletsRoute() {
     setLastFour('');
     setIsDefault(wsWallets.length === 0);
     setSheetOpen(true);
+  };
+
+  const openEditSheet = (wallet: Wallet) => {
+    setEditingWalletId(wallet.id);
+    setName(wallet.name);
+    setWalletType(wallet.type);
+    setFinish(wallet.finish);
+    setBalanceInput(formatMinorForInput(wallet.initialBalanceMinor, currency));
+    setCreditLimitInput(
+      wallet.creditLimitMinor !== undefined
+        ? formatMinorForInput(wallet.creditLimitMinor, currency)
+        : '',
+    );
+    setLastFour(wallet.lastFour ?? '');
+    setIsDefault(Boolean(wallet.isDefault));
+    setSheetOpen(true);
+    webHaptics.light();
   };
 
   const handleSubmit = (event: FormEvent) => {
@@ -183,19 +213,33 @@ export function WalletsRoute() {
         ? Math.max(0, parseMajorToMinor(creditLimitInput, currency))
         : undefined;
 
-    const created = addWallet({
-      name: cleanName,
-      type: walletType,
-      finish,
-      initialBalanceMinor,
-      creditLimitMinor: parsedLimit,
-      lastFour: cleanLastFour || undefined,
-      isDefault,
-    });
+    if (editingWalletId) {
+      updateWallet(editingWalletId, {
+        name: cleanName,
+        type: walletType,
+        finish,
+        initialBalanceMinor,
+        creditLimitMinor: parsedLimit,
+        lastFour: cleanLastFour || undefined,
+        isDefault,
+      });
+      setFeaturedId(editingWalletId);
+    } else {
+      const created = addWallet({
+        name: cleanName,
+        type: walletType,
+        finish,
+        initialBalanceMinor,
+        creditLimitMinor: parsedLimit,
+        lastFour: cleanLastFour || undefined,
+        isDefault,
+      });
+      setFeaturedId(created.id);
+    }
 
-    setFeaturedId(created.id);
     webHaptics.light();
     setSheetOpen(false);
+    setEditingWalletId(null);
   };
 
   const scopeLabel =
@@ -261,7 +305,12 @@ export function WalletsRoute() {
               <div className={styles.heroCardInner}>
                 <div className={styles.heroCardTop}>
                   <div className={styles.heroCardBrand}>
-                    <span className={styles.heroCardScope}>{scopeLabel}</span>
+                    <span className={styles.heroCardScopeRow}>
+                      {activeWorkspace === 'business' && snapshot.businesses.length > 0 ? (
+                        <BusinessAvatar business={activeBusiness} size="xs" />
+                      ) : null}
+                      <span className={styles.heroCardScope}>{scopeLabel}</span>
+                    </span>
                     <span className={styles.heroCardType}>
                       {WALLET_TYPE_LABELS[featured.wallet.type]}
                     </span>
@@ -278,7 +327,18 @@ export function WalletsRoute() {
                 </div>
 
                 <div className={styles.heroCardBalanceBlock}>
-                  <span className={styles.heroWalletName}>{featured.wallet.name}</span>
+                  <div className={styles.heroWalletNameRow}>
+                    <span className={styles.heroWalletName}>{featured.wallet.name}</span>
+                    <button
+                      type="button"
+                      className={styles.heroEditBtn}
+                      onClick={() => openEditSheet(featured.wallet)}
+                      aria-label={`Rename or edit ${featured.wallet.name}`}
+                    >
+                      <Pencil size={11} strokeWidth={1.7} aria-hidden="true" />
+                      <span>Rename</span>
+                    </button>
+                  </div>
                   <MoneyAmount
                     amountMinor={featured.balanceMinor}
                     size="hero"
@@ -394,7 +454,10 @@ export function WalletsRoute() {
               {walletSummaries.map(({ wallet, balanceMinor, txCount }) => {
                 const isSelected = wallet.id === featured.wallet.id;
                 return (
-                  <li key={wallet.id} className={styles.walletListItem}>
+                  <li
+                    key={wallet.id}
+                    className={`${styles.walletListItem} ${isSelected ? styles.walletListItemSelected : ''}`}
+                  >
                     <button
                       type="button"
                       className={`${styles.walletRow} ${isSelected ? styles.walletRowSelected : ''}`}
@@ -433,6 +496,16 @@ export function WalletsRoute() {
                         </span>
                       </div>
                     </button>
+
+                    <button
+                      type="button"
+                      className={styles.rowEditBtn}
+                      onClick={() => openEditSheet(wallet)}
+                      aria-label={`Rename or edit ${wallet.name}`}
+                      title={`Rename ${wallet.name}`}
+                    >
+                      <Pencil size={14} strokeWidth={1.5} aria-hidden="true" />
+                    </button>
                   </li>
                 );
               })}
@@ -441,18 +514,28 @@ export function WalletsRoute() {
         </div>
       )}
 
-      {/* Add Wallet Sheet */}
+      {/* Add / Edit Wallet Sheet */}
       <BottomSheet
         open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        title="Add wallet"
-        subtitle={`Added strictly to ${scopeLabel}`}
+        onClose={() => {
+          setSheetOpen(false);
+          setEditingWalletId(null);
+        }}
+        title={editingWalletId ? 'Edit wallet' : 'Add wallet'}
+        subtitle={
+          editingWalletId
+            ? `Rename or update details in ${scopeLabel}`
+            : `Added strictly to ${scopeLabel}`
+        }
         footer={
           <div className={styles.sheetFooter}>
             <button
               type="button"
               className={styles.secondaryBtn}
-              onClick={() => setSheetOpen(false)}
+              onClick={() => {
+                setSheetOpen(false);
+                setEditingWalletId(null);
+              }}
             >
               Cancel
             </button>
@@ -462,7 +545,7 @@ export function WalletsRoute() {
               className={styles.primaryBtn}
               disabled={!name.trim()}
             >
-              Save wallet
+              {editingWalletId ? 'Save changes' : 'Save wallet'}
             </button>
           </div>
         }

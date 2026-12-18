@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { webHaptics } from '../../../adapters/web/webHaptics';
 import { resolveAquariumView } from '../../../core/aquarium';
-import { SWATCH_VARS } from '../../../core/constants';
 import { formatDayGroupLabel, formatTimeShort } from '../../../core/dateUtils';
 import { computeGoalProgress } from '../../../core/goals';
 import { computeGuardProgress, getTideStatusLabel } from '../../../core/guards';
@@ -31,6 +30,7 @@ import { BOOP_LINES } from '../../../core/mascotCopy';
 import { computeMascotMood, resolveActiveSuit } from '../../../core/mascotEngine';
 import type { Category, MascotMood, TideStatus, Wallet } from '../../../core/types';
 import { useFlowStore } from '../../../state/useFlowStore';
+import { BusinessAvatar } from '../../components/BusinessAvatar';
 import { CategoryBadge } from '../../components/CategoryBadge';
 import { MoneyAmount } from '../../components/MoneyAmount';
 import { WaterCapsule } from '../../components/WaterCapsule';
@@ -227,15 +227,9 @@ export function HomeRoute() {
           <section className={styles.heroSection} aria-label="Current balance and quick actions">
             <div className={styles.heroLabelRow}>
               <span className={styles.balanceLabel}>Current balance</span>
-              {activeWorkspace === 'business' ? (
+              {activeWorkspace === 'business' && snapshot.businesses.length > 0 ? (
                 <span className={styles.businessBadge}>
-                  <span
-                    className={styles.businessDot}
-                    style={{
-                      backgroundColor: SWATCH_VARS[activeBusiness.swatch] ?? 'var(--business-rail)',
-                    }}
-                    aria-hidden="true"
-                  />
+                  <BusinessAvatar business={activeBusiness} size="xs" />
                   <span className={styles.businessName}>{activeBusiness.name}</span>
                 </span>
               ) : null}

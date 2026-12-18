@@ -17,10 +17,10 @@ import {
   Wallet,
 } from 'lucide-react';
 import { getAppHomePath, isStandaloneOrNativeApp } from '../../core/appEnv';
-import { SWATCH_VARS } from '../../core/constants';
 import type { ThemeMode } from '../../core/types';
 import { useFlowStore } from '../../state/useFlowStore';
 import { PHONE_PORTAL_ID } from '../components/BottomSheet';
+import { BusinessAvatar } from '../components/BusinessAvatar';
 import { BusinessSelector } from '../components/BusinessSelector';
 import { ToastHost } from '../components/ToastHost';
 import { DesktopSidebar } from './DesktopSidebar';
@@ -483,18 +483,11 @@ export function AppShell() {
             </div>
 
             <span className={styles.activeScopeBadge}>
-              <span
-                className={styles.scopeBadgeDot}
-                style={
-                  activeBusiness
-                    ? {
-                        backgroundColor:
-                          SWATCH_VARS[activeBusiness.swatch] ?? 'var(--business-rail)',
-                      }
-                    : undefined
-                }
-                aria-hidden="true"
-              />
+              {activeBusiness ? (
+                <BusinessAvatar business={activeBusiness} size="xs" />
+              ) : (
+                <span className={styles.scopeBadgeDot} aria-hidden="true" />
+              )}
               <span className={styles.scopeBadgeText}>
                 {activeBusiness ? activeBusiness.name : 'Personal'}
               </span>

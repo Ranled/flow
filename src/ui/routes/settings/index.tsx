@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
   Building2,
@@ -9,6 +9,7 @@ import {
   Download,
   EyeOff,
   FileSpreadsheet,
+  ImagePlus,
   Pencil,
   Play,
   Plus,
@@ -32,13 +33,17 @@ import {
   parseBackupJson,
   serializeBackupJson,
 } from '../../../core/exportData';
+import { resizeBusinessLogoFile } from '../../../core/imageUtils';
 import {
   getActiveBusiness,
   getScopeLabel,
   getWorkspaceCategories,
   getWorkspaceTransactions,
+  getWorkspaceWallets,
 } from '../../../core/ledger';
 import type {
+  BusinessProfile,
+  Category,
   CategorySwatch,
   CurrencyCode,
   PrivacyStyle,
@@ -47,6 +52,7 @@ import type {
 } from '../../../core/types';
 import { useFlowStore } from '../../../state/useFlowStore';
 import { BottomSheet } from '../../components/BottomSheet';
+import { BusinessAvatar } from '../../components/BusinessAvatar';
 import { CategoryBadge } from '../../components/CategoryBadge';
 import { CategoryIcon } from '../../components/iconRegistry';
 import { MoneyAmount } from '../../components/MoneyAmount';
@@ -115,16 +121,19 @@ function slugify(value: string): string {
 
 export function SettingsRoute() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const snapshot = useFlowStore((s) => s.snapshot);
   const setWorkspace = useFlowStore((s) => s.setWorkspace);
   const setActiveBusiness = useFlowStore((s) => s.setActiveBusiness);
   const addBusiness = useFlowStore((s) => s.addBusiness);
-  const renameBusiness = useFlowStore((s) => s.renameBusiness);
+  const updateBusiness = useFlowStore((s) => s.updateBusiness);
+  const deleteBusiness = useFlowStore((s) => s.deleteBusiness);
   const setCurrency = useFlowStore((s) => s.setCurrency);
   const setTheme = useFlowStore((s) => s.setTheme);
   const setPrivacyStyle = useFlowStore((s) => s.setPrivacyStyle);
   const addCategory = useFlowStore((s) => s.addCategory);
+  const updateCategory = useFlowStore((s) => s.updateCategory);
   const deleteCategory = useFlowStore((s) => s.deleteCategory);
   const importSnapshot = useFlowStore((s) => s.importSnapshot);
   const resetDemo = useFlowStore((s) => s.resetDemo);
@@ -135,6 +144,7 @@ export function SettingsRoute() {
   const activeBusinessId = snapshot.activeBusinessId;
   const activeBusiness = getActiveBusiness(snapshot);
   const businesses = snapshot.businesses ?? [];
+  const hasBusinesses = businesses.length > 0;
   const prefs = snapshot.preferences;
   const activeTheme: ThemeMode = prefs.theme === 'monochrome' ? 'monochrome' : 'default';
   const appIconId = snapshot.mascotPrefs.appIconId;
@@ -143,10 +153,15 @@ export function SettingsRoute() {
   const [showAddBiz, setShowAddBiz] = useState(false);
   const [bizName, setBizName] = useState('');
   const [bizSwatch, setBizSwatch] = useState<CategorySwatch>('slate');
+  const [bizLogo, setBizLogo] = useState<string | undefined>(undefined);
   const [bizError, setBizError] = useState('');
 
-  const [editingBizId, setEditingBizId] = useState<string | null>(null);
-  const [editingBizName, setEditingBizName] = useState('');
+  const [editingBiz, setEditingBiz] = useState<BusinessProfile | null>(null);
+  const [editBizName, setEditBizName] = useState('');
+  const [editBizSwatch, setEditBizSwatch] = useState<CategorySwatch>('slate');
+  const [editBizLogo, setEditBizLogo] = useState<string | undefined>(undefined);
+  const [editBizError, setEditBizError] = useState('');
+  const [deletingBiz, setDeletingBiz] = useState<BusinessProfile | null>(null);
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [catName, setCatName] = useState('');
@@ -155,11 +170,27 @@ export function SettingsRoute() {
   const [catIcon, setCatIcon] = useState<string>('hard-hat');
   const [catError, setCatError] = useState('');
 
+  const [editingCat, setEditingCat] = useState<Category | null>(null);
+  const [editCatName, setEditCatName] = useState('');
+  const [editCatSwatch, setEditCatSwatch] = useState<CategorySwatch>('terracotta');
+  const [editCatIcon, setEditCatIcon] = useState<string>('tag');
+  const [editCatError, setEditCatError] = useState('');
+  const [deletingCat, setDeletingCat] = useState<Category | null>(null);
+
   const [restoreError, setRestoreError] = useState('');
   const [resetSheetOpen, setResetSheetOpen] = useState(false);
   const [scratchSheetOpen, setScratchSheetOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const addBizLogoInputRef = useRef<HTMLInputElement | null>(null);
+  const editBizLogoInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (location.hash === '#categories') {
+      const el = document.getElementById('categories');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [location.hash]);
 
   const scopeLabel = getScopeLabel(snapshot);
 
@@ -179,16 +210,25 @@ export function SettingsRoute() {
     [snapshot.transactions, activeWorkspace, activeBusinessId],
   );
 
-  const businessTxCounts = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const biz of businesses) {
-      counts.set(
-        biz.id,
-        getWorkspaceTransactions(snapshot.transactions, 'business', biz.id).length,
-      );
+  const categoryUsageCounts = useMemo(() => {
+    const txMap = new Map<string, number>();
+    for (const tx of workspaceTransactions) {
+      txMap.set(tx.categoryId, (txMap.get(tx.categoryId) ?? 0) + 1);
     }
-    return counts;
-  }, [businesses, snapshot.transactions]);
+    const guardSet = new Set(snapshot.guards.map((g) => g.categoryId));
+    return { txMap, guardSet };
+  }, [workspaceTransactions, snapshot.guards]);
+
+  const businessCounts = useMemo(() => {
+    const map = new Map<string, { txCount: number; walletCount: number }>();
+    for (const biz of businesses) {
+      map.set(biz.id, {
+        txCount: getWorkspaceTransactions(snapshot.transactions, 'business', biz.id).length,
+        walletCount: getWorkspaceWallets(snapshot.wallets, 'business', true, biz.id).length,
+      });
+    }
+    return map;
+  }, [businesses, snapshot.transactions, snapshot.wallets]);
 
   const handleSelectTheme = (mode: ThemeMode) => {
     setTheme(mode);
@@ -210,18 +250,61 @@ export function SettingsRoute() {
     showToast(`Opened ${businessName}`);
   };
 
-  const handleStartRenameBusiness = (businessId: string, currentName: string) => {
-    setEditingBizId(businessId);
-    setEditingBizName(currentName);
+  const handleOpenEditBusiness = (biz: BusinessProfile) => {
+    setEditingBiz(biz);
+    setEditBizName(biz.name);
+    setEditBizSwatch(biz.swatch);
+    setEditBizLogo(biz.logoDataUrl);
+    setEditBizError('');
   };
 
-  const handleSaveRenameBusiness = (event: FormEvent<HTMLFormElement>, businessId: string) => {
+  const handleAddBizLogoChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await resizeBusinessLogoFile(file);
+      setBizLogo(dataUrl);
+      setBizError('');
+    } catch (err) {
+      setBizError(err instanceof Error ? err.message : 'Could not load image.');
+    }
+  };
+
+  const handleEditBizLogoChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await resizeBusinessLogoFile(file);
+      setEditBizLogo(dataUrl);
+      setEditBizError('');
+    } catch (err) {
+      setEditBizError(err instanceof Error ? err.message : 'Could not load image.');
+    }
+  };
+
+  const handleSaveEditBusiness = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const trimmed = editingBizName.trim();
-    if (!trimmed) return;
-    renameBusiness(businessId, trimmed);
-    setEditingBizId(null);
-    setEditingBizName('');
+    if (!editingBiz) return;
+    const trimmed = editBizName.trim();
+    if (!trimmed) {
+      setEditBizError('Enter a business name first.');
+      return;
+    }
+    updateBusiness(editingBiz.id, {
+      name: trimmed,
+      swatch: editBizSwatch,
+      logoDataUrl: editBizLogo ?? null,
+    });
+    setEditingBiz(null);
+    setEditBizError('');
+  };
+
+  const handleConfirmDeleteBusiness = () => {
+    if (!deletingBiz) return;
+    deleteBusiness(deletingBiz.id);
+    setDeletingBiz(null);
   };
 
   const handleAddBusiness = (event: FormEvent<HTMLFormElement>) => {
@@ -231,11 +314,65 @@ export function SettingsRoute() {
       setBizError('Enter a business name first.');
       return;
     }
-    addBusiness(trimmed, bizSwatch);
+    addBusiness(trimmed, bizSwatch, bizLogo);
     setBizName('');
     setBizSwatch('slate');
+    setBizLogo(undefined);
     setBizError('');
     setShowAddBiz(false);
+  };
+
+  const handleOpenEditCategory = (cat: Category) => {
+    setEditingCat(cat);
+    setEditCatName(cat.name);
+    setEditCatSwatch(cat.swatch);
+    setEditCatIcon(cat.icon);
+    setEditCatError('');
+  };
+
+  const handleSaveEditCategory = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingCat) return;
+    const trimmed = editCatName.trim();
+    if (!trimmed) {
+      setEditCatError('Enter a category name first.');
+      return;
+    }
+    const duplicate = workspaceCategories.find(
+      (c) =>
+        c.id !== editingCat.id &&
+        c.kind === editingCat.kind &&
+        c.name.toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (duplicate) {
+      setEditCatError(
+        `${duplicate.name} already exists under ${KIND_LABELS[editingCat.kind].toLowerCase()}.`,
+      );
+      return;
+    }
+    updateCategory(editingCat.id, {
+      name: trimmed,
+      swatch: editCatSwatch,
+      icon: editCatIcon,
+    });
+    setEditingCat(null);
+    setEditCatError('');
+  };
+
+  const handleRequestDeleteCategory = (cat: Category) => {
+    const txCount = categoryUsageCounts.txMap.get(cat.id) ?? 0;
+    const hasGuard = categoryUsageCounts.guardSet.has(cat.id);
+    if (txCount > 0 || hasGuard) {
+      setDeletingCat(cat);
+      return;
+    }
+    deleteCategory(cat.id);
+  };
+
+  const handleConfirmDeleteCategory = () => {
+    if (!deletingCat) return;
+    deleteCategory(deletingCat.id);
+    setDeletingCat(null);
   };
 
   const handleAddCategory = (event: FormEvent<HTMLFormElement>) => {
@@ -342,15 +479,11 @@ export function SettingsRoute() {
           </p>
         </div>
         <span className={styles.scopeBadge}>
-          <span
-            className={styles.scopeDot}
-            style={
-              activeWorkspace === 'business'
-                ? { backgroundColor: SWATCH_VARS[activeBusiness.swatch] ?? 'var(--business-rail)' }
-                : undefined
-            }
-            aria-hidden="true"
-          />
+          {activeWorkspace === 'business' && hasBusinesses ? (
+            <BusinessAvatar business={activeBusiness} size="xs" />
+          ) : (
+            <span className={styles.scopeDot} aria-hidden="true" />
+          )}
           <span className={styles.scopeBadgeText}>{scopeLabel}</span>
         </span>
       </header>
@@ -487,6 +620,49 @@ export function SettingsRoute() {
             </div>
 
             <div className={styles.fieldGroup}>
+              <span className={styles.fieldLabel}>Business logo (optional)</span>
+              <div className={styles.logoUploadRow}>
+                <BusinessAvatar
+                  business={{
+                    name: bizName.trim() || 'Business',
+                    swatch: bizSwatch,
+                    logoDataUrl: bizLogo,
+                  }}
+                  size="lg"
+                />
+                <div className={styles.logoUploadActions}>
+                  <input
+                    ref={addBizLogoInputRef}
+                    type="file"
+                    accept="image/*"
+                    className={styles.hiddenFileInput}
+                    onChange={handleAddBizLogoChange}
+                    aria-label="Upload business logo"
+                  />
+                  <button
+                    type="button"
+                    className={styles.btnSecondary}
+                    onClick={() => addBizLogoInputRef.current?.click()}
+                  >
+                    <ImagePlus size={14} strokeWidth={1.5} aria-hidden="true" />
+                    <span>{bizLogo ? 'Change logo' : 'Upload logo'}</span>
+                  </button>
+                  {bizLogo ? (
+                    <button
+                      type="button"
+                      className={styles.btnDanger}
+                      onClick={() => setBizLogo(undefined)}
+                    >
+                      <X size={14} strokeWidth={1.5} aria-hidden="true" />
+                      <span>Remove</span>
+                    </button>
+                  ) : null}
+                  <span className={styles.logoHint}>PNG, JPG, or WebP · saved locally offline</span>
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.fieldGroup}>
               <span className={styles.fieldLabel}>Ledger swatch</span>
               <div className={styles.swatchRow} role="radiogroup" aria-label="Business swatch">
                 {SWATCH_LIST.map((swatch) => {
@@ -523,6 +699,7 @@ export function SettingsRoute() {
                 onClick={() => {
                   setShowAddBiz(false);
                   setBizName('');
+                  setBizLogo(undefined);
                   setBizError('');
                 }}
               >
@@ -535,112 +712,77 @@ export function SettingsRoute() {
           </form>
         ) : null}
 
-        <div className={styles.businessList}>
-          {businesses.map((biz) => {
-            const isOpenActive =
-              activeWorkspace === 'business' && activeBusinessId === biz.id;
-            const isEditing = editingBizId === biz.id;
-            const txCount = businessTxCounts.get(biz.id) ?? 0;
+        {businesses.length === 0 ? (
+          <p className={styles.emptyInlineNote}>
+            No business ledgers yet. Tap &ldquo;Add business&rdquo; to create an isolated ledger
+            with its own logo, wallets, and summaries.
+          </p>
+        ) : (
+          <div className={styles.businessList}>
+            {businesses.map((biz) => {
+              const isOpenActive =
+                activeWorkspace === 'business' && activeBusinessId === biz.id;
+              const counts = businessCounts.get(biz.id) ?? { txCount: 0, walletCount: 0 };
 
-            return (
-              <div
-                key={biz.id}
-                className={[styles.businessRow, isOpenActive ? styles.businessRowActive : '']
-                  .filter(Boolean)
-                  .join(' ')}
-              >
-                {isEditing ? (
-                  <form
-                    className={styles.renameForm}
-                    onSubmit={(event) => handleSaveRenameBusiness(event, biz.id)}
-                  >
-                    <input
-                      type="text"
-                      className={styles.renameInput}
-                      value={editingBizName}
-                      onChange={(event) => setEditingBizName(event.target.value)}
-                      aria-label={`Rename ${biz.name}`}
-                      maxLength={48}
-                      autoFocus
-                    />
-                    <div className={styles.renameActions}>
-                      <button
-                        type="submit"
-                        className={styles.iconActionBtnPrimary}
-                        aria-label="Save name"
-                        disabled={!editingBizName.trim()}
-                      >
-                        <Check size={15} strokeWidth={1.5} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.iconActionBtn}
-                        aria-label="Cancel rename"
-                        onClick={() => {
-                          setEditingBizId(null);
-                          setEditingBizName('');
-                        }}
-                      >
-                        <X size={15} strokeWidth={1.5} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <>
-                    <div className={styles.businessLeft}>
-                      <span
-                        className={styles.businessDotWrap}
-                        aria-hidden="true"
-                      >
-                        <span
-                          className={styles.businessDot}
-                          style={{
-                            backgroundColor:
-                              SWATCH_VARS[biz.swatch] ?? 'var(--business-rail)',
-                          }}
-                        />
-                      </span>
-                      <div className={styles.businessInfo}>
-                        <div className={styles.businessNameRow}>
-                          <span className={styles.businessName}>{biz.name}</span>
-                          {isOpenActive ? (
-                            <span className={styles.activePill}>Active</span>
-                          ) : null}
-                        </div>
-                        <span className={styles.businessMeta}>
-                          {txCount} {txCount === 1 ? 'log' : 'logs'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className={styles.businessActions}>
-                      <button
-                        type="button"
-                        className={styles.iconActionBtn}
-                        onClick={() => handleStartRenameBusiness(biz.id, biz.name)}
-                        aria-label={`Rename ${biz.name}`}
-                        title="Rename"
-                      >
-                        <Pencil size={14} strokeWidth={1.5} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className={isOpenActive ? styles.openBtnActive : styles.openBtn}
-                        onClick={() => handleOpenBusiness(biz.id, biz.name)}
-                        disabled={isOpenActive}
-                      >
-                        <span>{isOpenActive ? 'Opened' : 'Open'}</span>
-                        {!isOpenActive ? (
-                          <ArrowUpRight size={14} strokeWidth={1.5} aria-hidden="true" />
+              return (
+                <div
+                  key={biz.id}
+                  className={[styles.businessRow, isOpenActive ? styles.businessRowActive : '']
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  <div className={styles.businessLeft}>
+                    <BusinessAvatar business={biz} size="md" />
+                    <div className={styles.businessInfo}>
+                      <div className={styles.businessNameRow}>
+                        <span className={styles.businessName}>{biz.name}</span>
+                        {isOpenActive ? (
+                          <span className={styles.activePill}>Active</span>
                         ) : null}
-                      </button>
+                      </div>
+                      <span className={styles.businessMeta}>
+                        {counts.walletCount} {counts.walletCount === 1 ? 'wallet' : 'wallets'} ·{' '}
+                        {counts.txCount} {counts.txCount === 1 ? 'log' : 'logs'}
+                      </span>
                     </div>
-                  </>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                  </div>
+
+                  <div className={styles.businessActions}>
+                    <button
+                      type="button"
+                      className={styles.iconActionBtn}
+                      onClick={() => handleOpenEditBusiness(biz)}
+                      aria-label={`Edit ${biz.name}`}
+                      title="Edit name, color & logo"
+                    >
+                      <Pencil size={14} strokeWidth={1.5} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.deleteBtn}
+                      onClick={() => setDeletingBiz(biz)}
+                      aria-label={`Delete ${biz.name}`}
+                      title={`Delete ${biz.name}`}
+                    >
+                      <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className={isOpenActive ? styles.openBtnActive : styles.openBtn}
+                      onClick={() => handleOpenBusiness(biz.id, biz.name)}
+                      disabled={isOpenActive}
+                    >
+                      <span>{isOpenActive ? 'Opened' : 'Open'}</span>
+                      {!isOpenActive ? (
+                        <ArrowUpRight size={14} strokeWidth={1.5} aria-hidden="true" />
+                      ) : null}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Section 3: Currency, Privacy & 3D Mascot Studio */}
@@ -778,13 +920,15 @@ export function SettingsRoute() {
         </div>
       </section>
 
-      {/* Section 4: Custom Categories (Active Workspace / Business) */}
-      <section className={styles.sectionCard} aria-label="Custom categories">
+      {/* Section 4: Categories (Active Workspace / Business — rename or delete any category) */}
+      <section id="categories" className={styles.sectionCard} aria-label="Categories">
         <div className={styles.sectionHeader}>
           <div className={styles.sectionHeaderCopy}>
             <h2 className={styles.sectionTitle}>Categories · {scopeLabel}</h2>
             <p className={styles.sectionDesc}>
-              {workspaceCategories.length} categories in {scopeLabel}
+              {workspaceCategories.length}{' '}
+              {workspaceCategories.length === 1 ? 'category' : 'categories'} · rename or delete any
+              default or custom category
             </p>
           </div>
 
@@ -933,33 +1077,52 @@ export function SettingsRoute() {
           </form>
         ) : null}
 
-        <div className={styles.categoryList}>
-          {workspaceCategories.map((cat) => (
-            <div key={cat.id} className={styles.categoryRow}>
-              <div className={styles.categoryRowLeft}>
-                <CategoryBadge icon={cat.icon} swatch={cat.swatch} size="sm" />
-                <div className={styles.categoryRowText}>
-                  <span className={styles.categoryRowName}>{cat.name}</span>
-                  <span className={styles.categoryRowMeta}>{KIND_LABELS[cat.kind]}</span>
-                </div>
-              </div>
+        {workspaceCategories.length === 0 ? (
+          <p className={styles.emptyInlineNote}>
+            No categories in {scopeLabel} yet. Tap &ldquo;Add category&rdquo; above to create one.
+          </p>
+        ) : (
+          <div className={styles.categoryList}>
+            {workspaceCategories.map((cat) => {
+              const txCount = categoryUsageCounts.txMap.get(cat.id) ?? 0;
+              return (
+                <div key={cat.id} className={styles.categoryRow}>
+                  <div className={styles.categoryRowLeft}>
+                    <CategoryBadge icon={cat.icon} swatch={cat.swatch} size="sm" />
+                    <div className={styles.categoryRowText}>
+                      <span className={styles.categoryRowName}>{cat.name}</span>
+                      <span className={styles.categoryRowMeta}>
+                        {KIND_LABELS[cat.kind]}
+                        {txCount > 0 ? ` · ${txCount} ${txCount === 1 ? 'log' : 'logs'}` : ''}
+                      </span>
+                    </div>
+                  </div>
 
-              {cat.isCustom ? (
-                <button
-                  type="button"
-                  className={styles.deleteBtn}
-                  onClick={() => deleteCategory(cat.id)}
-                  aria-label={`Delete ${cat.name}`}
-                  title={`Delete ${cat.name}`}
-                >
-                  <Trash2 size={15} strokeWidth={1.5} aria-hidden="true" />
-                </button>
-              ) : (
-                <span className={styles.builtInTag}>Default</span>
-              )}
-            </div>
-          ))}
-        </div>
+                  <div className={styles.categoryRowActions}>
+                    <button
+                      type="button"
+                      className={styles.iconActionBtn}
+                      onClick={() => handleOpenEditCategory(cat)}
+                      aria-label={`Edit ${cat.name}`}
+                      title={`Rename or edit ${cat.name}`}
+                    >
+                      <Pencil size={14} strokeWidth={1.5} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.deleteBtn}
+                      onClick={() => handleRequestDeleteCategory(cat)}
+                      aria-label={`Delete ${cat.name}`}
+                      title={`Delete ${cat.name}`}
+                    >
+                      <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Section 5: Data & Portability */}
@@ -1113,6 +1276,340 @@ export function SettingsRoute() {
           </div>
         </div>
       </section>
+
+      {/* Edit Business Sheet */}
+      <BottomSheet
+        open={Boolean(editingBiz)}
+        onClose={() => {
+          setEditingBiz(null);
+          setEditBizError('');
+        }}
+        title="Edit business"
+        subtitle="Update name, badge color, or business logo"
+        footer={
+          <div className={styles.sheetFooter}>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={() => {
+                setEditingBiz(null);
+                setEditBizError('');
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="edit-business-form"
+              className={styles.btnPrimary}
+              disabled={!editBizName.trim()}
+            >
+              Save changes
+            </button>
+          </div>
+        }
+      >
+        <form
+          id="edit-business-form"
+          className={styles.editSheetForm}
+          onSubmit={handleSaveEditBusiness}
+        >
+          <div className={styles.fieldGroup}>
+            <span className={styles.fieldLabel}>Business logo</span>
+            <div className={styles.logoUploadRow}>
+              <BusinessAvatar
+                business={{
+                  name: editBizName.trim() || editingBiz?.name || 'Business',
+                  swatch: editBizSwatch,
+                  logoDataUrl: editBizLogo,
+                }}
+                size="lg"
+              />
+              <div className={styles.logoUploadActions}>
+                <input
+                  ref={editBizLogoInputRef}
+                  type="file"
+                  accept="image/*"
+                  className={styles.hiddenFileInput}
+                  onChange={handleEditBizLogoChange}
+                  aria-label="Choose business logo"
+                />
+                <button
+                  type="button"
+                  className={styles.btnSecondary}
+                  onClick={() => editBizLogoInputRef.current?.click()}
+                >
+                  <ImagePlus size={14} strokeWidth={1.5} aria-hidden="true" />
+                  <span>{editBizLogo ? 'Change logo' : 'Add logo'}</span>
+                </button>
+                {editBizLogo ? (
+                  <button
+                    type="button"
+                    className={styles.btnDanger}
+                    onClick={() => setEditBizLogo(undefined)}
+                  >
+                    <X size={14} strokeWidth={1.5} aria-hidden="true" />
+                    <span>Remove</span>
+                  </button>
+                ) : null}
+                <span className={styles.logoHint}>
+                  Auto-cropped square · stored locally on your device
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.fieldGroup}>
+            <label htmlFor="edit-business-name" className={styles.fieldLabel}>
+              Business name
+            </label>
+            <input
+              id="edit-business-name"
+              type="text"
+              className={styles.textInput}
+              value={editBizName}
+              onChange={(event) => {
+                setEditBizName(event.target.value);
+                if (editBizError) setEditBizError('');
+              }}
+              maxLength={48}
+              autoFocus
+            />
+          </div>
+
+          <div className={styles.fieldGroup}>
+            <span className={styles.fieldLabel}>Ledger swatch</span>
+            <div className={styles.swatchRow} role="radiogroup" aria-label="Edit business swatch">
+              {SWATCH_LIST.map((swatch) => {
+                const active = editBizSwatch === swatch;
+                return (
+                  <button
+                    key={swatch}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    aria-label={SWATCH_LABELS[swatch]}
+                    title={SWATCH_LABELS[swatch]}
+                    className={[styles.swatchBtn, active ? styles.swatchBtnActive : '']
+                      .filter(Boolean)
+                      .join(' ')}
+                    onClick={() => setEditBizSwatch(swatch)}
+                  >
+                    <span
+                      className={styles.swatchCircle}
+                      style={{ backgroundColor: SWATCH_VARS[swatch] }}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {editBizError ? <p className={styles.formError}>{editBizError}</p> : null}
+        </form>
+      </BottomSheet>
+
+      {/* Delete Business Confirmation Sheet */}
+      <BottomSheet
+        open={Boolean(deletingBiz)}
+        onClose={() => setDeletingBiz(null)}
+        title={deletingBiz ? `Delete ${deletingBiz.name}?` : 'Delete business'}
+        subtitle="Personal and your other business ledgers stay untouched"
+        footer={
+          <div className={styles.sheetFooter}>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={() => setDeletingBiz(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={styles.btnDanger}
+              onClick={handleConfirmDeleteBusiness}
+            >
+              <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />
+              <span>Delete business</span>
+            </button>
+          </div>
+        }
+      >
+        {deletingBiz ? (
+          <p className={styles.confirmCopy}>
+            This permanently deletes <strong>{deletingBiz.name}</strong> along with its{' '}
+            {businessCounts.get(deletingBiz.id)?.walletCount ?? 0} wallets and{' '}
+            {businessCounts.get(deletingBiz.id)?.txCount ?? 0} logged entries. Download a JSON
+            backup first if you may want it later.
+          </p>
+        ) : null}
+      </BottomSheet>
+
+      {/* Edit Category Sheet */}
+      <BottomSheet
+        open={Boolean(editingCat)}
+        onClose={() => {
+          setEditingCat(null);
+          setEditCatError('');
+        }}
+        title="Edit category"
+        subtitle={
+          editingCat ? `${scopeLabel} · ${KIND_LABELS[editingCat.kind]}` : undefined
+        }
+        footer={
+          <div className={styles.sheetFooter}>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={() => {
+                setEditingCat(null);
+                setEditCatError('');
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="edit-category-form"
+              className={styles.btnPrimary}
+              disabled={!editCatName.trim()}
+            >
+              Save category
+            </button>
+          </div>
+        }
+      >
+        <form
+          id="edit-category-form"
+          className={styles.editSheetForm}
+          onSubmit={handleSaveEditCategory}
+        >
+          <div className={styles.formPreview}>
+            <CategoryBadge icon={editCatIcon} swatch={editCatSwatch} size="sm" />
+            <div className={styles.categoryRowText}>
+              <span className={styles.formPreviewName}>
+                {editCatName.trim() || 'Category name'}
+              </span>
+              <span className={styles.formPreviewKind}>
+                {editingCat ? `${scopeLabel} · ${KIND_LABELS[editingCat.kind]}` : scopeLabel}
+              </span>
+            </div>
+          </div>
+
+          <div className={styles.fieldGroup}>
+            <label htmlFor="edit-category-name" className={styles.fieldLabel}>
+              Category name
+            </label>
+            <input
+              id="edit-category-name"
+              type="text"
+              className={styles.textInput}
+              value={editCatName}
+              onChange={(event) => {
+                setEditCatName(event.target.value);
+                if (editCatError) setEditCatError('');
+              }}
+              maxLength={36}
+              autoFocus
+            />
+          </div>
+
+          <div className={styles.fieldGroup}>
+            <span className={styles.fieldLabel}>Color dot</span>
+            <div className={styles.swatchRow} role="radiogroup" aria-label="Edit category color">
+              {SWATCH_LIST.map((swatch) => {
+                const active = editCatSwatch === swatch;
+                return (
+                  <button
+                    key={swatch}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    aria-label={SWATCH_LABELS[swatch]}
+                    title={SWATCH_LABELS[swatch]}
+                    className={[styles.swatchBtn, active ? styles.swatchBtnActive : '']
+                      .filter(Boolean)
+                      .join(' ')}
+                    onClick={() => setEditCatSwatch(swatch)}
+                  >
+                    <span
+                      className={styles.swatchCircle}
+                      style={{ backgroundColor: SWATCH_VARS[swatch] }}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className={styles.fieldGroup}>
+            <span className={styles.fieldLabel}>Icon</span>
+            <div className={styles.iconGrid} role="radiogroup" aria-label="Edit category icon">
+              {PICKER_ICON_KEYS.map((iconKey) => {
+                const active = editCatIcon === iconKey;
+                return (
+                  <button
+                    key={iconKey}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    aria-label={iconKey}
+                    className={[styles.iconPickerBtn, active ? styles.iconPickerBtnActive : '']
+                      .filter(Boolean)
+                      .join(' ')}
+                    onClick={() => setEditCatIcon(iconKey)}
+                  >
+                    <CategoryIcon name={iconKey} size={15} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {editCatError ? <p className={styles.formError}>{editCatError}</p> : null}
+        </form>
+      </BottomSheet>
+
+      {/* Delete Category Confirmation Sheet (when category has existing logs or a budget guard) */}
+      <BottomSheet
+        open={Boolean(deletingCat)}
+        onClose={() => setDeletingCat(null)}
+        title={deletingCat ? `Delete ${deletingCat.name}?` : 'Delete category'}
+        subtitle="Existing entries are never deleted"
+        footer={
+          <div className={styles.sheetFooter}>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={() => setDeletingCat(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={styles.btnDanger}
+              onClick={handleConfirmDeleteCategory}
+            >
+              <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />
+              <span>Delete category</span>
+            </button>
+          </div>
+        }
+      >
+        {deletingCat ? (
+          <p className={styles.confirmCopy}>
+            <strong>{deletingCat.name}</strong> is linked to{' '}
+            {categoryUsageCounts.txMap.get(deletingCat.id) ?? 0}{' '}
+            {(categoryUsageCounts.txMap.get(deletingCat.id) ?? 0) === 1 ? 'entry' : 'entries'}
+            {categoryUsageCounts.guardSet.has(deletingCat.id) ? ' and a monthly Flow Guard' : ''}.
+            Your logged transactions stay safely saved as Uncategorized
+            {categoryUsageCounts.guardSet.has(deletingCat.id)
+              ? ', and its Flow Guard will be removed'
+              : ''}
+            .
+          </p>
+        ) : null}
+      </BottomSheet>
 
       <BottomSheet
         open={scratchSheetOpen}

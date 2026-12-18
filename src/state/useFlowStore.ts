@@ -10,6 +10,7 @@ import {
   createSeedSnapshot,
   normalizeSnapshot,
   normalizeTheme,
+  sanitizeLogoDataUrl,
   type FreshSetupOptions,
 } from '../core/seedData';
 import type {
@@ -69,8 +70,13 @@ export interface FlowStoreState {
   setWorkspace: (ws: WorkspaceScope) => void;
   toggleWorkspace: () => void;
   setActiveBusiness: (businessId: string) => void;
-  addBusiness: (name: string, swatch?: CategorySwatch) => BusinessProfile;
+  addBusiness: (name: string, swatch?: CategorySwatch, logoDataUrl?: string) => BusinessProfile;
+  updateBusiness: (
+    businessId: string,
+    patch: { name?: string; swatch?: CategorySwatch; logoDataUrl?: string | null },
+  ) => void;
   renameBusiness: (businessId: string, name: string) => void;
+  deleteBusiness: (businessId: string) => void;
   togglePrivacy: () => void;
   setPrivacyStyle: (style: PrivacyStyle) => void;
   setTheme: (theme: ThemeMode) => void;
@@ -93,6 +99,10 @@ export interface FlowStoreState {
   updateWallet: (id: string, patch: Partial<Omit<Wallet, 'id' | 'workspace'>>) => void;
 
   addCategory: (input: AddCategoryInput) => Category;
+  updateCategory: (
+    id: string,
+    patch: Partial<Pick<Category, 'name' | 'swatch' | 'icon' | 'kind'>>,
+  ) => void;
   deleteCategory: (id: string) => void;
 
   upsertGuard: (categoryId: string, limitMinor: number) => BudgetGuard;
@@ -285,9 +295,10 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
     persistSnapshot(next);
   },
 
-  addBusiness(name: string, swatch?: CategorySwatch): BusinessProfile {
+  addBusiness(name: string, swatch?: CategorySwatch, logoDataUrl?: string): BusinessProfile {
     const current = get().snapshot;
     const cleanName = name.trim() || 'New business';
+    const cleanLogo = sanitizeLogoDataUrl(logoDataUrl);
 
     const duplicate = current.businesses.find(
       (biz) => biz.name.toLowerCase() === cleanName.toLowerCase(),
@@ -309,6 +320,7 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
       id: generateId('biz'),
       name: cleanName,
       swatch: businessSwatch,
+      ...(cleanLogo ? { logoDataUrl: cleanLogo } : {}),
     };
     const businessId = business.id;
 
@@ -355,21 +367,88 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
     return business;
   },
 
-  renameBusiness(businessId: string, name: string) {
+  updateBusiness(
+    businessId: string,
+    patch: { name?: string; swatch?: CategorySwatch; logoDataUrl?: string | null },
+  ) {
     const current = get().snapshot;
-    const cleanName = name.trim();
-    if (!cleanName) return;
-    if (!current.businesses.some((biz) => biz.id === businessId)) return;
+    const existing = current.businesses.find((biz) => biz.id === businessId);
+    if (!existing) return;
+
+    const nextName =
+      patch.name !== undefined ? patch.name.trim() || existing.name : existing.name;
+    const nextSwatch = patch.swatch ?? existing.swatch;
+
+    let nextLogo: string | undefined = existing.logoDataUrl;
+    if (patch.logoDataUrl === null || patch.logoDataUrl === '') {
+      nextLogo = undefined;
+    } else if (patch.logoDataUrl !== undefined) {
+      nextLogo = sanitizeLogoDataUrl(patch.logoDataUrl);
+    }
+
+    const updatedBiz: BusinessProfile = {
+      id: existing.id,
+      name: nextName,
+      swatch: nextSwatch,
+      ...(nextLogo ? { logoDataUrl: nextLogo } : {}),
+    };
 
     const next: FlowSnapshot = {
       ...current,
-      businesses: current.businesses.map((biz) =>
-        biz.id === businessId ? { ...biz, name: cleanName } : biz,
-      ),
+      businesses: current.businesses.map((biz) => (biz.id === businessId ? updatedBiz : biz)),
     };
     set({
       snapshot: next,
-      toast: nextToast(`Renamed business to ${cleanName}`, false),
+      toast: nextToast(`Updated ${nextName}`, false),
+    });
+    persistSnapshot(next);
+  },
+
+  renameBusiness(businessId: string, name: string) {
+    const cleanName = name.trim();
+    if (!cleanName) return;
+    get().updateBusiness(businessId, { name: cleanName });
+  },
+
+  deleteBusiness(businessId: string) {
+    const current = get().snapshot;
+    const target = current.businesses.find((biz) => biz.id === businessId);
+    if (!target) return;
+
+    const remainingBusinesses = current.businesses.filter((biz) => biz.id !== businessId);
+    const matchesDeletedBiz = (item: { workspace: WorkspaceScope; businessId?: string }) =>
+      item.workspace === 'business' && businessOf(item, current) === businessId;
+
+    const nextActiveBusinessId =
+      current.activeBusinessId === businessId
+        ? (remainingBusinesses[0]?.id ?? '')
+        : current.activeBusinessId;
+    const nextWorkspace: WorkspaceScope =
+      remainingBusinesses.length === 0 && current.activeWorkspace === 'business'
+        ? 'personal'
+        : current.activeWorkspace;
+
+    const next: FlowSnapshot = {
+      ...current,
+      activeWorkspace: nextWorkspace,
+      businesses: remainingBusinesses,
+      activeBusinessId: nextActiveBusinessId,
+      wallets: current.wallets.filter((w) => !matchesDeletedBiz(w)),
+      categories: current.categories.filter((c) => !matchesDeletedBiz(c)),
+      transactions: current.transactions.filter((tx) => !matchesDeletedBiz(tx)),
+      guards: current.guards.filter((g) => !matchesDeletedBiz(g)),
+      goals: current.goals.filter((g) => !matchesDeletedBiz(g)),
+    };
+
+    if (lastDeletedRecord && matchesDeletedBiz(lastDeletedRecord.tx)) {
+      lastDeletedRecord = null;
+    }
+
+    set({
+      snapshot: next,
+      selectedIds: [],
+      selectMode: false,
+      toast: nextToast(`Deleted business ${target.name}`, false),
     });
     persistSnapshot(next);
   },
@@ -670,11 +749,15 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
     const target = current.wallets.find((w) => w.id === id);
     if (!target) return;
 
+    const cleanName =
+      patch.name !== undefined ? patch.name.trim() || target.name : target.name;
+
     const updatedWallets = current.wallets.map((w) => {
       if (w.id === id) {
         return {
           ...w,
           ...patch,
+          name: cleanName,
           initialBalanceMinor:
             patch.initialBalanceMinor !== undefined
               ? Math.round(patch.initialBalanceMinor)
@@ -698,7 +781,23 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
       ...current,
       wallets: updatedWallets,
     };
-    set({ snapshot: next });
+
+    const editedDetails =
+      patch.name !== undefined ||
+      patch.type !== undefined ||
+      patch.finish !== undefined ||
+      patch.initialBalanceMinor !== undefined ||
+      patch.lastFour !== undefined ||
+      patch.creditLimitMinor !== undefined;
+
+    set({
+      snapshot: next,
+      ...(editedDetails
+        ? { toast: nextToast(`Updated wallet ${cleanName}`, false) }
+        : patch.isDefault
+          ? { toast: nextToast(`${cleanName} set as default`, false) }
+          : {}),
+    });
     persistSnapshot(next);
   },
 
@@ -741,8 +840,58 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
     return created;
   },
 
+  updateCategory(id, patch) {
+    const current = get().snapshot;
+    const target = current.categories.find((c) => c.id === id);
+    if (!target) return;
+
+    const nextName =
+      patch.name !== undefined ? patch.name.trim() || target.name : target.name;
+    const nextKind = patch.kind ?? target.kind;
+
+    const duplicate = current.categories.find(
+      (c) =>
+        c.id !== id &&
+        c.workspace === target.workspace &&
+        (target.workspace !== 'business' || businessOf(c, current) === businessOf(target, current)) &&
+        c.kind === nextKind &&
+        c.name.toLowerCase() === nextName.toLowerCase(),
+    );
+    if (duplicate) {
+      set({
+        toast: nextToast(`${duplicate.name} already exists`, false),
+      });
+      return;
+    }
+
+    const next: FlowSnapshot = {
+      ...current,
+      categories: current.categories.map((c) =>
+        c.id === id
+          ? {
+              ...c,
+              ...patch,
+              name: nextName,
+              kind: nextKind,
+              id: c.id,
+              workspace: c.workspace,
+              businessId: c.businessId,
+            }
+          : c,
+      ),
+    };
+    set({
+      snapshot: next,
+      toast: nextToast(`Updated category ${nextName}`, false),
+    });
+    persistSnapshot(next);
+  },
+
   deleteCategory(id: string) {
     const current = get().snapshot;
+    const target = current.categories.find((c) => c.id === id);
+    if (!target) return;
+
     const next: FlowSnapshot = {
       ...current,
       categories: current.categories.filter((c) => c.id !== id),
@@ -750,7 +899,7 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
     };
     set({
       snapshot: next,
-      toast: nextToast('Category removed', false),
+      toast: nextToast(`Removed category ${target.name}`, false),
     });
     persistSnapshot(next);
   },
