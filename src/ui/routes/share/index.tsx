@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, Check, Copy, Download, Eye, EyeOff } from 'lucide-react';
+import { ArrowUpRight, Check, Clock, Copy, Download, Eye, EyeOff } from 'lucide-react';
 import { webShare } from '../../../adapters/web/webShare';
 import { DEFAULT_SUIT_ID, SUIT_CATALOG, SUIT_LIST, SWATCH_VARS } from '../../../core/constants';
 import { formatShortDate, formatTimeShort, toLocalDateKey } from '../../../core/dateUtils';
-import { computeGoalProgress } from '../../../core/goals';
+import { computeGoalProgress, computeGoalSavingDuration } from '../../../core/goals';
 import { computeInsights } from '../../../core/insights';
 import {
   getActiveBusiness,
@@ -84,6 +84,7 @@ export function ShareStudioRoute() {
   const [template, setTemplate] = useState<ShareTemplate>(initialTemplate);
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>('4:5');
   const [privacyBlur, setPrivacyBlur] = useState(true);
+  const [showSavingDuration, setShowSavingDuration] = useState(true);
   const [selectedSuit, setSelectedSuit] = useState<SuitId>(() =>
     defaultSuitForTemplate(initialTemplate, defaultSuitId),
   );
@@ -529,18 +530,36 @@ export function ShareStudioRoute() {
                   ) : (
                     <>
                       <div className={styles.goalHeaderRow}>
-                        <CategoryBadge
-                          icon={activeGoal.icon}
-                          swatch={activeGoal.swatch}
-                          size="md"
-                        />
+                        {activeGoal.imageDataUrl ? (
+                          <div className={styles.goalSharePhotoRing}>
+                            <img
+                              src={activeGoal.imageDataUrl}
+                              alt={activeGoal.name}
+                              className={styles.goalSharePhotoImg}
+                            />
+                          </div>
+                        ) : (
+                          <CategoryBadge
+                            icon={activeGoal.icon}
+                            swatch={activeGoal.swatch}
+                            size="md"
+                          />
+                        )}
                         <div className={styles.goalTitleGroup}>
                           <span className={styles.goalName}>{activeGoal.name}</span>
                           <span className={styles.goalMilestone}>
-                            {activeGoalProgress.milestone === 100
-                              ? 'Target reached'
-                              : `${activeGoalProgress.percentage}% funded`}
+                            {activeGoal.boughtAt
+                              ? '100% Saved · Bought Cash'
+                              : activeGoalProgress.milestone === 100
+                                ? 'Target reached'
+                                : `${activeGoalProgress.percentage}% funded`}
                           </span>
+                          {showSavingDuration ? (
+                            <span className={styles.goalDurationPill}>
+                              <Clock size={11} strokeWidth={1.8} aria-hidden="true" />
+                              <span>{computeGoalSavingDuration(activeGoal).phrase}</span>
+                            </span>
+                          ) : null}
                         </div>
                       </div>
 
@@ -809,6 +828,41 @@ export function ShareStudioRoute() {
                 <span className={styles.switchThumb} />
               </span>
             </button>
+
+            {template === 'goal' ? (
+              <button
+                type="button"
+                className={styles.switchRow}
+                role="switch"
+                aria-checked={showSavingDuration}
+                onClick={() => setShowSavingDuration((prev) => !prev)}
+              >
+                <span className={styles.switchCopy}>
+                  <span className={styles.switchIcon} aria-hidden="true">
+                    <Clock size={15} strokeWidth={1.5} />
+                  </span>
+                  <span className={styles.switchText}>
+                    <span className={styles.optionTitle}>Show saving duration</span>
+                    <span className={styles.optionDesc}>
+                      {showSavingDuration
+                        ? 'Shows how long you saved for this goal'
+                        : 'Saving duration hidden on card'}
+                    </span>
+                  </span>
+                </span>
+                <span
+                  className={[
+                    styles.switchTrack,
+                    showSavingDuration ? styles.switchTrackOn : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  aria-hidden="true"
+                >
+                  <span className={styles.switchThumb} />
+                </span>
+              </button>
+            ) : null}
           </div>
 
           <div className={styles.controlGroup}>

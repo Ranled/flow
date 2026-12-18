@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DEFAULT_FISH_COLOR, DEFAULT_SUIT_COLOR } from '../../core/constants';
+import type { FishColorId, SuitColorId } from '../../core/types';
+import { useFlowStore } from '../../state/useFlowStore';
+import {
+  applyFlowAppearance,
+  bindFlowRig,
+  buildStudioSoftboxEnv,
+  cloneFlowModel,
+  damp,
+  loadFlowModel,
+  type FlowRigHandles,
+} from './flow3dRig';
 import styles from './FlowLiveCharacter.module.css';
 
 export type FlowExpression =
@@ -13,6 +24,8 @@ export type FlowExpression =
 
 export interface FlowLiveCharacterProps {
   expression?: FlowExpression;
+  fishColor?: FishColorId;
+  suitColor?: SuitColorId;
   size?: number;
   interactive?: boolean;
   lookOffset?: { x: number; y: number };
@@ -21,338 +34,10 @@ export interface FlowLiveCharacterProps {
   className?: string;
 }
 
-const MODEL_URL = '/models/flow-mascot.glb?v=4';
-
-/**
- * Helper to upgrade a glTF MeshStandardMaterial into a physical clearcoat/sheen material
- * while preserving all embedded albedo, normal, and roughness maps cleanly.
- */
-function upgradeToPhysical(
-  src: THREE.MeshStandardMaterial,
-  opts: THREE.MeshPhysicalMaterialParameters,
-): THREE.MeshPhysicalMaterial {
-  const phys = new THREE.MeshPhysicalMaterial({
-    name: src.name,
-    color: src.color.clone(),
-    map: src.map,
-    normalMap: src.normalMap,
-    normalScale: src.normalScale ? src.normalScale.clone() : new THREE.Vector2(1, 1),
-    roughnessMap: src.roughnessMap,
-    metalnessMap: src.metalnessMap,
-    aoMap: src.aoMap,
-    emissive: src.emissive.clone(),
-    emissiveIntensity: src.emissiveIntensity,
-    roughness: src.roughness,
-    metalness: src.metalness,
-    side: src.side,
-    ...opts,
-  });
-  src.dispose();
-  return phys;
-}
-
-/**
- * Custom negative-fill studio softbox environment for PMREMGenerator:
- * gives Flow's glossy spherical corneas crisp dual circular studio catchlights
- * and translucent peach fins luminous warm rim sheen at 60fps in WebGL!
- */
-function buildStudioSoftboxEnv(pmrem: THREE.PMREMGenerator): THREE.Texture {
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x161820);
-
-  // Soft warm ambient dome floor/ceiling bounce (keeps skin & wool soft without washing out eyes)
-  const skyGeo = new THREE.SphereGeometry(12, 24, 16);
-  const skyMat = new THREE.MeshBasicMaterial({
-    color: 0x3b3835,
-    side: THREE.BackSide,
-  });
-  envScene.add(new THREE.Mesh(skyGeo, skyMat));
-
-  // 1. Large circular upper-left main key octabox (primary eye catchlight + golden skin luster!)
-  const keyGeo = new THREE.CircleGeometry(2.2, 32);
-  const keyMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(7.0, 6.6, 5.8), side: THREE.DoubleSide });
-  const keyMesh = new THREE.Mesh(keyGeo, keyMat);
-  keyMesh.position.set(-4.2, 4.4, 5.8);
-  keyMesh.lookAt(0, 0, 0);
-  envScene.add(keyMesh);
-
-  // 2. Small crisp lower-right sparkle bounce (secondary jewel catchlight!)
-  const sparkleGeo = new THREE.CircleGeometry(0.65, 24);
-  const sparkleMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5.0, 5.1, 5.3), side: THREE.DoubleSide });
-  const sparkleMesh = new THREE.Mesh(sparkleGeo, sparkleMat);
-  sparkleMesh.position.set(4.6, -1.2, 5.6);
-  sparkleMesh.lookAt(0, 0, 0);
-  envScene.add(sparkleMesh);
-
-  // 3. Vibrant sunlit golden rim panel behind character (makes golden scales & translucent fins GLOW!)
-  const rimGeo = new THREE.CircleGeometry(3.8, 32);
-  const rimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(4.6, 3.2, 1.6), side: THREE.DoubleSide });
-  const rimMesh = new THREE.Mesh(rimGeo, rimMat);
-  rimMesh.position.set(1.6, 3.6, -6.2);
-  rimMesh.lookAt(0, 0, 0);
-  envScene.add(rimMesh);
-
-  // 4. Crisp cool-sky side fill panel (vibrant warm-vs-cool contrast!)
-  const fillGeo = new THREE.PlaneGeometry(5.5, 4.0);
-  const fillMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.65, 2.0), side: THREE.DoubleSide });
-  const fillMesh = new THREE.Mesh(fillGeo, fillMat);
-  fillMesh.position.set(6.5, 1.8, 1.2);
-  fillMesh.lookAt(0, 0, 0);
-  envScene.add(fillMesh);
-
-  const tex = pmrem.fromScene(envScene, 0.025).texture;
-  skyGeo.dispose();
-  skyMat.dispose();
-  keyGeo.dispose();
-  keyMat.dispose();
-  sparkleGeo.dispose();
-  sparkleMat.dispose();
-  rimGeo.dispose();
-  rimMat.dispose();
-  fillGeo.dispose();
-  fillMat.dispose();
-  return tex;
-}
-
-// Singleton cached GLTF promise so switching routes (/mascot <-> /chat) is instantaneous
-let cachedModelPromise: Promise<THREE.Group> | null = null;
-
-function loadFlowModel(): Promise<THREE.Group> {
-  if (!cachedModelPromise) {
-    const loader = new GLTFLoader();
-    cachedModelPromise = new Promise<THREE.Group>((resolve, reject) => {
-      loader.load(
-        MODEL_URL,
-        (gltf) => resolve(gltf.scene),
-        undefined,
-        (err) => {
-          cachedModelPromise = null;
-          reject(err);
-        },
-      );
-    });
-  }
-  return cachedModelPromise;
-}
-
-function damp(current: number, target: number, lambda: number, dt: number): number {
-  return THREE.MathUtils.lerp(current, target, 1 - Math.exp(-lambda * dt));
-}
-
-interface RigHandles {
-  root: THREE.Object3D;
-  dorsal: THREE.Object3D | null;
-  tail: THREE.Object3D | null;
-  flipperL: THREE.Object3D | null;
-  flipperR: THREE.Object3D | null;
-  wallet: THREE.Object3D | null;
-  eyeGroupL: THREE.Object3D | null;
-  eyeGroupR: THREE.Object3D | null;
-  pupilL: THREE.Object3D | null;
-  pupilR: THREE.Object3D | null;
-  lidL: THREE.Object3D | null;
-  lidR: THREE.Object3D | null;
-  scleraL: THREE.Object3D | null;
-  scleraR: THREE.Object3D | null;
-  corneaL: THREE.Object3D | null;
-  corneaR: THREE.Object3D | null;
-  happyArcL: THREE.Object3D | null;
-  happyArcR: THREE.Object3D | null;
-  browL: THREE.Object3D | null;
-  browR: THREE.Object3D | null;
-  cheekL: THREE.Object3D | null;
-  cheekR: THREE.Object3D | null;
-  mouthCurious: THREE.Object3D | null;
-  mouthSmile: THREE.Object3D | null;
-  mouthSad: THREE.Object3D | null;
-  mouthAngry: THREE.Object3D | null;
-  mouthSurprised: THREE.Object3D | null;
-  teardrop: THREE.Object3D | null;
-  bubbles: THREE.Object3D[];
-  anger: THREE.Object3D | null;
-  coins: THREE.Object3D[];
-  // Captured rest transforms so expressions stay relative to Blender rest pose
-  baseBrowLY: number;
-  baseBrowRY: number;
-  basePupilLY: number;
-  basePupilRY: number;
-  baseTeardropY: number;
-  baseBubbleYs: number[];
-  baseCoinYs: number[];
-}
-
-function bindRig(sceneRoot: THREE.Group): RigHandles {
-  const get = (name: string) => sceneRoot.getObjectByName(name) ?? null;
-
-  // Enhance PBR material gloss, clearcoat corneas & translucent pearlescent fins for studio fidelity in Three.js
-  sceneRoot.traverse((obj) => {
-    if (obj instanceof THREE.Mesh && obj.material) {
-      const isCornea = obj.name.includes('Eye_Cornea');
-      if (isCornea) {
-        obj.material = new THREE.MeshPhysicalMaterial({
-          color: 0xffffff,
-          transparent: true,
-          opacity: 0.14,
-          roughness: 0.015,
-          metalness: 0.0,
-          clearcoat: 1.0,
-          clearcoatRoughness: 0.01,
-          ior: 1.46,
-          reflectivity: 1.0,
-          depthWrite: false,
-          envMapIntensity: 2.6,
-        });
-        obj.renderOrder = 2;
-        return;
-      }
-
-      const enhanceMat = (mat: THREE.Material): THREE.Material => {
-        if (!(mat instanceof THREE.MeshStandardMaterial)) return mat;
-        if (mat.name.includes('Body_Plush') || mat.name.includes('Eyelid_Plush')) {
-          return upgradeToPhysical(mat, {
-            clearcoat: 0.44,
-            clearcoatRoughness: 0.22,
-            sheen: 0.35,
-            sheenRoughness: 0.48,
-            sheenColor: new THREE.Color(0xffe07d),
-            normalScale: new THREE.Vector2(1.22, 1.22),
-            envMapIntensity: 0.95,
-          });
-        }
-        if (mat.name.includes('Fin_Pearlescent') || mat.name.includes('Flipper_Jelly')) {
-          return upgradeToPhysical(mat, {
-            transparent: true,
-            opacity: 0.92,
-            roughness: 0.14,
-            clearcoat: 0.88,
-            clearcoatRoughness: 0.06,
-            sheen: 0.32,
-            sheenColor: new THREE.Color(0xffd27a),
-            normalScale: new THREE.Vector2(1.1, 1.1),
-            envMapIntensity: 1.55,
-          });
-        }
-        if (mat.name.includes('Wallet_Leather') || mat.name.includes('Wallet_Strap')) {
-          return upgradeToPhysical(mat, {
-            clearcoat: 0.36,
-            clearcoatRoughness: 0.20,
-            normalScale: new THREE.Vector2(1.25, 1.25),
-            envMapIntensity: 1.25,
-          });
-        }
-        if (mat.name.includes('Tie_SlateSilk')) {
-          return upgradeToPhysical(mat, {
-            roughness: 0.28,
-            clearcoat: 0.30,
-            clearcoatRoughness: 0.18,
-            sheen: 0.55,
-            sheenColor: new THREE.Color(0x5d88cf),
-            envMapIntensity: 1.15,
-          });
-        }
-        if (mat.name.includes('Blazer_Button')) {
-          return upgradeToPhysical(mat, {
-            roughness: 0.18,
-            clearcoat: 0.85,
-            clearcoatRoughness: 0.06,
-            envMapIntensity: 1.45,
-          });
-        }
-
-        mat.envMapIntensity = 0.88;
-        if (mat.name.includes('Eye_Espresso') || mat.name.includes('Eye_Obsidian')) {
-          mat.roughness = 0.05;
-          mat.envMapIntensity = 1.20;
-        } else if (mat.name.includes('Eye_Sclera')) {
-          mat.roughness = 0.12;
-          mat.envMapIntensity = 0.95;
-        } else if (mat.name.includes('Water_Bubble')) {
-          mat.transparent = true;
-          mat.opacity = 0.54;
-          mat.roughness = 0.03;
-          mat.metalness = 0.14;
-          mat.envMapIntensity = 1.45;
-        } else if (mat.name.includes('Teardrop')) {
-          mat.transparent = true;
-          mat.opacity = 0.88;
-          mat.roughness = 0.03;
-        } else if (mat.name.includes('Blazer')) {
-          mat.roughness = 0.82;
-          mat.envMapIntensity = 0.52;
-        } else if (mat.name.includes('Wallet_Snap')) {
-          mat.metalness = 0.94;
-          mat.roughness = 0.18;
-          mat.envMapIntensity = 1.75;
-        }
-        mat.needsUpdate = true;
-        return mat;
-      };
-
-      obj.material = Array.isArray(obj.material)
-        ? obj.material.map(enhanceMat)
-        : enhanceMat(obj.material);
-    }
-  });
-
-  const browL = get('Brow_Pivot_L');
-  const browR = get('Brow_Pivot_R');
-  const pupilL = get('Pupil_Pivot_L');
-  const pupilR = get('Pupil_Pivot_R');
-  const teardrop = get('Prop_Teardrop');
-  const bubbles = [
-    get('Prop_Bubble_1'),
-    get('Prop_Bubble_2'),
-    get('Prop_Bubble_3'),
-    get('Prop_Bubble_4'),
-  ].filter((b): b is THREE.Object3D => b !== null);
-  const coins = [get('Prop_Coin_1'), get('Prop_Coin_2')].filter(
-    (c): c is THREE.Object3D => c !== null,
-  );
-
-  return {
-    root: get('Flow_Root') ?? sceneRoot,
-    dorsal: get('Fin_Dorsal_Pivot'),
-    tail: get('Fin_Tail_Pivot'),
-    flipperL: get('Flipper_Pivot_L'),
-    flipperR: get('Flipper_Pivot_R'),
-    wallet: get('Wallet_Pivot'),
-    eyeGroupL: get('Eye_Group_L'),
-    eyeGroupR: get('Eye_Group_R'),
-    pupilL,
-    pupilR,
-    lidL: get('Eyelid_Top_Pivot_L'),
-    lidR: get('Eyelid_Top_Pivot_R'),
-    scleraL: get('Eye_Sclera_L'),
-    scleraR: get('Eye_Sclera_R'),
-    corneaL: get('Eye_Cornea_L'),
-    corneaR: get('Eye_Cornea_R'),
-    happyArcL: get('Eye_HappyArc_L'),
-    happyArcR: get('Eye_HappyArc_R'),
-    browL,
-    browR,
-    cheekL: get('Cheek_L'),
-    cheekR: get('Cheek_R'),
-    mouthCurious: get('Mouth_Curious'),
-    mouthSmile: get('Mouth_Smile'),
-    mouthSad: get('Mouth_Sad'),
-    mouthAngry: get('Mouth_Angry'),
-    mouthSurprised: get('Mouth_Surprised'),
-    teardrop,
-    bubbles,
-    anger: get('Prop_Anger'),
-    coins,
-    baseBrowLY: browL ? browL.position.y : 0.65,
-    baseBrowRY: browR ? browR.position.y : 0.65,
-    basePupilLY: pupilL ? pupilL.rotation.y : 0,
-    basePupilRY: pupilR ? pupilR.rotation.y : 0,
-    baseTeardropY: teardrop ? teardrop.position.y : 0.08,
-    baseBubbleYs: bubbles.map((b) => b.position.y),
-    baseCoinYs: coins.map((c) => c.position.y),
-  };
-}
-
 export function FlowLiveCharacter({
   expression = 'curious',
+  fishColor,
+  suitColor,
   size = 116,
   interactive = true,
   lookOffset,
@@ -360,7 +45,17 @@ export function FlowLiveCharacter({
   onPoke,
   className,
 }: FlowLiveCharacterProps) {
+  const storeFishColor = useFlowStore((s) => s.snapshot.mascotPrefs.fishColor ?? DEFAULT_FISH_COLOR);
+  const storeSuitColor = useFlowStore((s) => s.snapshot.mascotPrefs.suitColor ?? DEFAULT_SUIT_COLOR);
+  const resolvedFishColor = fishColor ?? storeFishColor;
+  const resolvedSuitColor = suitColor ?? storeSuitColor;
+
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const modelRootRef = useRef<THREE.Group | null>(null);
+  const appearanceRef = useRef<{ fishColor: FishColorId; suitColor: SuitColorId }>({
+    fishColor: resolvedFishColor,
+    suitColor: resolvedSuitColor,
+  });
   const expressionRef = useRef<FlowExpression>(expression);
   const lookRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const dragOrbitRef = useRef<{ active: boolean; startX: number; yaw: number; targetYaw: number }>({
@@ -375,6 +70,14 @@ export function FlowLiveCharacter({
   const [webglFailed, setWebglFailed] = useState(false);
 
   expressionRef.current = expression;
+  appearanceRef.current = { fishColor: resolvedFishColor, suitColor: resolvedSuitColor };
+
+  // Live-update 3D materials instantly whenever the user switches fish coat or suit color
+  useEffect(() => {
+    if (modelRootRef.current) {
+      applyFlowAppearance(modelRootRef.current, resolvedFishColor, resolvedSuitColor);
+    }
+  }, [resolvedFishColor, resolvedSuitColor]);
 
   useEffect(() => {
     if (pokeSignal !== undefined && pokeSignal > 0) {
@@ -472,23 +175,21 @@ export function FlowLiveCharacter({
     const pivotGroup = new THREE.Group();
     scene.add(pivotGroup);
 
-    let rig: RigHandles | null = null;
+    let rig: FlowRigHandles | null = null;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     loadFlowModel()
       .then((template) => {
         if (disposed) return;
-        const clone = template.clone(true);
-        // Clone materials so tint/opacity tweaks stay isolated per mounted Flow instance
-        clone.traverse((child) => {
-          if (child instanceof THREE.Mesh && child.material) {
-            child.material = Array.isArray(child.material)
-              ? child.material.map((m) => m.clone())
-              : child.material.clone();
-          }
-        });
+        const clone = cloneFlowModel(template);
         pivotGroup.add(clone);
-        rig = bindRig(clone);
+        rig = bindFlowRig(clone);
+        modelRootRef.current = clone;
+        applyFlowAppearance(
+          clone,
+          appearanceRef.current.fishColor,
+          appearanceRef.current.suitColor,
+        );
         setLoaded(true);
       })
       .catch(() => {
@@ -777,6 +478,7 @@ export function FlowLiveCharacter({
 
     return () => {
       disposed = true;
+      modelRootRef.current = null;
       window.cancelAnimationFrame(rafId);
       envTexture?.dispose();
       pmrem?.dispose();

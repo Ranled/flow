@@ -955,3 +955,17 @@
   color: var(--text-primary);
   white-space: nowrap;
 }
+
+.customizerSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.customizerSurface {
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-sm);
+}

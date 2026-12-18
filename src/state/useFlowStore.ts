@@ -19,9 +19,12 @@ import type {
   Category,
   CategorySwatch,
   CurrencyCode,
+  FishColorId,
   FlowSnapshot,
+  GoalContribution,
   PrivacyStyle,
   SavingsGoal,
+  SuitColorId,
   SuitId,
   ThemeMode,
   Transaction,
@@ -54,10 +57,42 @@ export type AddCategoryInput = Omit<Category, 'id' | 'workspace' | 'businessId' 
   isCustom?: boolean;
 };
 
-export type AddGoalInput = Omit<SavingsGoal, 'id' | 'workspace' | 'businessId' | 'savedMinor'> & {
+export type AddGoalInput = Omit<
+  SavingsGoal,
+  | 'id'
+  | 'workspace'
+  | 'businessId'
+  | 'savedMinor'
+  | 'createdAt'
+  | 'contributions'
+  | 'boughtAt'
+  | 'boughtTransactionId'
+> & {
   workspace?: WorkspaceScope;
   savedMinor?: number;
 };
+
+export type UpdateGoalPatch = Partial<
+  Pick<
+    SavingsGoal,
+    | 'name'
+    | 'targetMinor'
+    | 'targetDate'
+    | 'icon'
+    | 'swatch'
+    | 'imageDataUrl'
+    | 'productUrl'
+    | 'note'
+    | 'locked'
+  >
+>;
+
+export interface MarkGoalBoughtOptions {
+  logExpense?: boolean;
+  categoryId?: string;
+  walletId?: string;
+  note?: string;
+}
 
 export interface FlowStoreState {
   snapshot: FlowSnapshot;
@@ -85,6 +120,8 @@ export interface FlowStoreState {
   setDefaultSuit: (suitId: SuitId) => void;
   setAppIcon: (suitId: SuitId) => void;
   setAutoTailor: (val: boolean) => void;
+  setFishColor: (fishColor: FishColorId) => void;
+  setSuitColor: (suitColor: SuitColorId) => void;
   boopMascot: () => void;
 
   addTransaction: (input: AddTransactionInput) => Transaction;
@@ -109,7 +146,11 @@ export interface FlowStoreState {
   deleteGuard: (id: string) => void;
 
   addGoal: (input: AddGoalInput) => SavingsGoal;
-  topUpGoal: (goalId: string, amountMinor: number, fromWalletId?: string) => void;
+  updateGoal: (goalId: string, patch: UpdateGoalPatch) => void;
+  topUpGoal: (goalId: string, amountMinor: number, fromWalletId?: string, note?: string) => void;
+  withdrawFromGoal: (goalId: string, amountMinor: number, toWalletId?: string, note?: string) => void;
+  markGoalBought: (goalId: string, options?: MarkGoalBoughtOptions) => void;
+  deleteGoal: (goalId: string) => void;
 
   toggleSelectMode: (force?: boolean) => void;
   toggleSelectedId: (id: string) => void;
@@ -557,6 +598,32 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
     persistSnapshot(next);
   },
 
+  setFishColor(fishColor: FishColorId) {
+    const current = get().snapshot;
+    const next: FlowSnapshot = {
+      ...current,
+      mascotPrefs: {
+        ...current.mascotPrefs,
+        fishColor,
+      },
+    };
+    set({ snapshot: next });
+    persistSnapshot(next);
+  },
+
+  setSuitColor(suitColor: SuitColorId) {
+    const current = get().snapshot;
+    const next: FlowSnapshot = {
+      ...current,
+      mascotPrefs: {
+        ...current.mascotPrefs,
+        suitColor,
+      },
+    };
+    set({ snapshot: next });
+    persistSnapshot(next);
+  },
+
   boopMascot() {
     const current = get().snapshot;
     const next: FlowSnapshot = {
@@ -974,16 +1041,36 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
     const current = get().snapshot;
     const workspace = input.workspace ?? current.activeWorkspace;
     const businessId = scopeBusinessId(current, workspace);
+    const nowIso = new Date().toISOString();
+    const initialSaved = Math.max(0, Math.round(input.savedMinor ?? 0));
+    const initialContributions: GoalContribution[] =
+      initialSaved > 0
+        ? [
+            {
+              id: generateId('gcon'),
+              amountMinor: initialSaved,
+              timestamp: nowIso,
+              note: 'Starting balance',
+            },
+          ]
+        : [];
+
     const created: SavingsGoal = {
       id: generateId('goal'),
       workspace,
       ...(businessId ? { businessId } : {}),
       name: input.name.trim() || 'Savings pot',
       targetMinor: Math.max(0, Math.round(input.targetMinor)),
-      savedMinor: Math.max(0, Math.round(input.savedMinor ?? 0)),
+      savedMinor: initialSaved,
       icon: input.icon,
       swatch: input.swatch,
       targetDate: input.targetDate,
+      ...(input.imageDataUrl ? { imageDataUrl: input.imageDataUrl } : {}),
+      ...(input.productUrl?.trim() ? { productUrl: input.productUrl.trim() } : {}),
+      ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+      ...(input.locked ? { locked: true } : {}),
+      createdAt: nowIso,
+      contributions: initialContributions,
     };
 
     const next: FlowSnapshot = {
@@ -998,7 +1085,45 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
     return created;
   },
 
-  topUpGoal(goalId: string, amountMinor: number, fromWalletId?: string) {
+  updateGoal(goalId: string, patch: UpdateGoalPatch) {
+    const current = get().snapshot;
+    const target = current.goals.find((g) => g.id === goalId);
+    if (!target) return;
+
+    const updatedGoals = current.goals.map((g) => {
+      if (g.id !== goalId) return g;
+      return {
+        ...g,
+        ...(patch.name !== undefined ? { name: patch.name.trim() || g.name } : {}),
+        ...(patch.targetMinor !== undefined
+          ? { targetMinor: Math.max(1, Math.round(patch.targetMinor)) }
+          : {}),
+        ...(patch.targetDate !== undefined ? { targetDate: patch.targetDate || undefined } : {}),
+        ...(patch.icon !== undefined ? { icon: patch.icon } : {}),
+        ...(patch.swatch !== undefined ? { swatch: patch.swatch } : {}),
+        ...(patch.imageDataUrl !== undefined
+          ? { imageDataUrl: patch.imageDataUrl || undefined }
+          : {}),
+        ...(patch.productUrl !== undefined
+          ? { productUrl: patch.productUrl.trim() || undefined }
+          : {}),
+        ...(patch.note !== undefined ? { note: patch.note.trim() || undefined } : {}),
+        ...(patch.locked !== undefined ? { locked: patch.locked } : {}),
+      };
+    });
+
+    const next: FlowSnapshot = {
+      ...current,
+      goals: updatedGoals,
+    };
+    set({
+      snapshot: next,
+      toast: nextToast(`Updated ${patch.name?.trim() || target.name}`, false),
+    });
+    persistSnapshot(next);
+  },
+
+  topUpGoal(goalId: string, amountMinor: number, fromWalletId?: string, note?: string) {
     const current = get().snapshot;
     const safeAmount = Math.max(0, Math.round(amountMinor));
     if (safeAmount <= 0) return;
@@ -1006,8 +1131,23 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
     const goal = current.goals.find((g) => g.id === goalId);
     if (!goal) return;
 
+    const nowIso = new Date().toISOString();
+    const contribution: GoalContribution = {
+      id: generateId('gcon'),
+      amountMinor: safeAmount,
+      timestamp: nowIso,
+      ...(fromWalletId ? { walletId: fromWalletId } : {}),
+      note: note?.trim() || 'Deposit',
+    };
+
     const updatedGoals = current.goals.map((g) =>
-      g.id === goalId ? { ...g, savedMinor: g.savedMinor + safeAmount } : g,
+      g.id === goalId
+        ? {
+            ...g,
+            savedMinor: g.savedMinor + safeAmount,
+            contributions: [contribution, ...(g.contributions ?? [])].slice(0, 60),
+          }
+        : g,
     );
 
     let nextTransactions = current.transactions;
@@ -1038,8 +1178,8 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
           walletId: sourceWallet.id,
           categoryId: savingsCategory?.id ?? 'savings',
           merchant: goal.name,
-          note: 'Savings pot top-up',
-          timestamp: new Date().toISOString(),
+          note: note?.trim() || 'Savings pot top-up',
+          timestamp: nowIso,
           goalId: goal.id,
           serialCode: generateSerialCode(goal.workspace, current.transactions.length),
         };
@@ -1057,6 +1197,164 @@ export const useFlowStore = create<FlowStoreState>((set, get) => ({
     set({
       snapshot: next,
       toast: nextToast(`Added ${formatted} to ${goal.name}`, false),
+    });
+    persistSnapshot(next);
+  },
+
+  withdrawFromGoal(goalId: string, amountMinor: number, toWalletId?: string, note?: string) {
+    const current = get().snapshot;
+    const goal = current.goals.find((g) => g.id === goalId);
+    if (!goal || goal.savedMinor <= 0) return;
+
+    const safeAmount = Math.min(goal.savedMinor, Math.max(0, Math.round(amountMinor)));
+    if (safeAmount <= 0) return;
+
+    const nowIso = new Date().toISOString();
+    const contribution: GoalContribution = {
+      id: generateId('gcon'),
+      amountMinor: -safeAmount,
+      timestamp: nowIso,
+      ...(toWalletId ? { walletId: toWalletId } : {}),
+      note: note?.trim() || 'Early withdrawal',
+    };
+
+    const updatedGoals = current.goals.map((g) =>
+      g.id === goalId
+        ? {
+            ...g,
+            savedMinor: Math.max(0, g.savedMinor - safeAmount),
+            contributions: [contribution, ...(g.contributions ?? [])].slice(0, 60),
+          }
+        : g,
+    );
+
+    let nextTransactions = current.transactions;
+    if (toWalletId) {
+      const destWallet = current.wallets.find(
+        (w) =>
+          w.id === toWalletId &&
+          w.workspace === goal.workspace &&
+          (goal.workspace !== 'business' || businessOf(w, current) === businessOf(goal, current)),
+      );
+      if (destWallet) {
+        const wsCategories = current.categories.filter(
+          (c) =>
+            c.workspace === goal.workspace &&
+            (goal.workspace !== 'business' || businessOf(c, current) === businessOf(goal, current)),
+        );
+        const savingsCategory =
+          wsCategories.find((c) => c.kind === 'transfer') ??
+          wsCategories.find((c) => c.name.toLowerCase().includes('saving')) ??
+          wsCategories[0];
+
+        const refundTx: Transaction = {
+          id: generateId('tx'),
+          workspace: goal.workspace,
+          ...(goal.workspace === 'business' ? { businessId: businessOf(goal, current) } : {}),
+          type: 'transfer',
+          amountMinor: safeAmount,
+          walletId: 'goal-pot',
+          toWalletId: destWallet.id,
+          categoryId: savingsCategory?.id ?? 'savings',
+          merchant: goal.name,
+          note: note?.trim() || 'Withdrawn from savings pot',
+          timestamp: nowIso,
+          goalId: goal.id,
+          serialCode: generateSerialCode(goal.workspace, current.transactions.length),
+        };
+        nextTransactions = [refundTx, ...current.transactions];
+      }
+    }
+
+    const next: FlowSnapshot = {
+      ...current,
+      goals: updatedGoals,
+      transactions: nextTransactions,
+    };
+
+    const formatted = formatMoney(safeAmount, current.preferences.currency);
+    set({
+      snapshot: next,
+      toast: nextToast(`Withdrew ${formatted} from ${goal.name}`, false),
+    });
+    persistSnapshot(next);
+  },
+
+  markGoalBought(goalId: string, options?: MarkGoalBoughtOptions) {
+    const current = get().snapshot;
+    const goal = current.goals.find((g) => g.id === goalId);
+    if (!goal) return;
+
+    const nowIso = new Date().toISOString();
+    let nextTransactions = current.transactions;
+    let boughtTransactionId: string | undefined;
+
+    if (options?.logExpense !== false) {
+      const wsCategories = current.categories.filter(
+        (c) =>
+          c.workspace === goal.workspace &&
+          (goal.workspace !== 'business' || businessOf(c, current) === businessOf(goal, current)),
+      );
+      const expenseCategory =
+        wsCategories.find((c) => c.id === options?.categoryId) ??
+        wsCategories.find((c) => c.kind === 'expense') ??
+        wsCategories[0];
+
+      const txId = generateId('tx');
+      boughtTransactionId = txId;
+      const purchaseTx: Transaction = {
+        id: txId,
+        workspace: goal.workspace,
+        ...(goal.workspace === 'business' ? { businessId: businessOf(goal, current) } : {}),
+        type: 'expense',
+        amountMinor: Math.max(goal.savedMinor, goal.targetMinor),
+        walletId: options?.walletId || 'goal-pot',
+        categoryId: expenseCategory?.id ?? 'shopping',
+        merchant: goal.name,
+        note: options?.note?.trim() || 'Bought from Dream Vault (100% saved)',
+        timestamp: nowIso,
+        tags: ['dream-vault', 'bought'],
+        goalId: goal.id,
+        serialCode: generateSerialCode(goal.workspace, current.transactions.length),
+      };
+      nextTransactions = [purchaseTx, ...current.transactions];
+    }
+
+    const updatedGoals = current.goals.map((g) =>
+      g.id === goalId
+        ? {
+            ...g,
+            boughtAt: nowIso,
+            ...(boughtTransactionId ? { boughtTransactionId } : {}),
+          }
+        : g,
+    );
+
+    const next: FlowSnapshot = {
+      ...current,
+      goals: updatedGoals,
+      transactions: nextTransactions,
+    };
+
+    set({
+      snapshot: next,
+      toast: nextToast(`Unlocked ${goal.name}! Moved to Trophy Shelf`, false),
+    });
+    persistSnapshot(next);
+  },
+
+  deleteGoal(goalId: string) {
+    const current = get().snapshot;
+    const target = current.goals.find((g) => g.id === goalId);
+    if (!target) return;
+
+    const next: FlowSnapshot = {
+      ...current,
+      goals: current.goals.filter((g) => g.id !== goalId),
+    };
+    set({
+      snapshot: next,
+      toast: nextToast(`Deleted pot ${target.name}`, false),
     });
     persistSnapshot(next);
   },

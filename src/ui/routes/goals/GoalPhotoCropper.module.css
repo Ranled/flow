@@ -1,0 +1,261 @@
+.cropperWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-card);
+  background-color: var(--bg-raised);
+  border: 1px solid var(--border-strong);
+}
+
+.cropperHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cropperTitle {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cropperHint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Mode switcher: Fit full vs Fill & crop */
+.modeRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-hairline);
+}
+
+.modeBtn {
+  height: 30px;
+  border-radius: calc(var(--radius-control) - 3px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.modeBtnActive {
+  background-color: var(--bg-card);
+  border-color: var(--border-hairline);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Exact 1:1 square preview matching the Active Pot boxed frame */
+.stageOuter {
+  display: flex;
+  justify-content: center;
+}
+
+.stageRing {
+  position: relative;
+  width: 236px;
+  height: 236px;
+  padding: 3px;
+  border-radius: 22px;
+  background: conic-gradient(
+    from var(--flow-ring-angle, 0deg),
+    #ffe27a,
+    #fffdf7,
+    #ffa952,
+    #fff4d2,
+    #ffe27a
+  );
+  animation: flowRingSpin 4.5s linear infinite;
+  box-shadow:
+    0 6px 18px rgba(255, 169, 82, 0.22),
+    var(--shadow-sm);
+}
+
+:global([data-theme='monochrome']) .stageRing {
+  background: conic-gradient(
+    from var(--flow-ring-angle, 0deg),
+    var(--text-primary),
+    var(--border-strong),
+    var(--bg-card),
+    var(--text-secondary),
+    var(--text-primary)
+  );
+}
+
+.stageBox {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 19px;
+  overflow: hidden;
+  background-color: var(--bg-card);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.stageBoxDragging {
+  cursor: grabbing;
+}
+
+.bgBlurImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(18px) saturate(1.12) brightness(0.94);
+  transform: scale(1.12);
+  pointer-events: none;
+}
+
+.bgVeil {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+}
+
+.fgImg {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  will-change: left, top, width, height;
+}
+
+.gridOverlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.36) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.36) 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+}
+
+.stageBoxDragging .gridOverlay {
+  opacity: 1;
+}
+
+/* Zoom Controls */
+.zoomRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zoomIcon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.zoomSlider {
+  flex: 1;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.zoomReadout {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cropperActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.resetBtn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.actionRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cancelBtn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.applyBtn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  border: none;
+  background-color: var(--bg-hero-dark);
+  color: var(--text-on-dark);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.applyBtn:disabled {
+  opacity: 0.6;
+}
+
+@property --flow-ring-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes flowRingSpin {
+  to {
+    --flow-ring-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stageRing {
+    animation: none;
+  }
+}

@@ -34,6 +34,10 @@ export type SuitId =
   | 'celebration-tux'
   | 'analyst-suit';
 
+export type FishColorId = 'orange' | 'black' | 'red' | 'yellow' | 'purple';
+
+export type SuitColorId = 'brown' | 'black' | 'purple' | 'blue';
+
 export type ThemeMode = 'default' | 'monochrome';
 
 export type PrivacyStyle = 'blur' | 'dots';
@@ -105,6 +109,14 @@ export interface BudgetGuard {
   period: 'monthly';
 }
 
+export interface GoalContribution {
+  id: string;
+  amountMinor: number;
+  timestamp: string;
+  walletId?: string;
+  note?: string;
+}
+
 export interface SavingsGoal {
   id: string;
   workspace: WorkspaceScope;
@@ -115,6 +127,22 @@ export interface SavingsGoal {
   icon: string;
   swatch: CategorySwatch;
   targetDate?: string;
+  /** Compressed offline data URL of the item the user is saving for */
+  imageDataUrl?: string;
+  /** Optional store or product reference URL */
+  productUrl?: string;
+  /** Optional motivation or store note */
+  note?: string;
+  /** Locked Pot guard: warns about timeline delay before withdrawing early */
+  locked?: boolean;
+  /** ISO timestamp when the goal was created */
+  createdAt?: string;
+  /** Per-goal deposit & withdrawal timeline */
+  contributions?: GoalContribution[];
+  /** ISO timestamp when marked as bought (moves goal to Trophy Shelf) */
+  boughtAt?: string;
+  /** Linked expense transaction ID if logged when marked as bought */
+  boughtTransactionId?: string;
 }
 
 export interface MascotPreferences {
@@ -122,6 +150,8 @@ export interface MascotPreferences {
   appIconId: SuitId;
   autoTailor: boolean;
   boopCount: number;
+  fishColor: FishColorId;
+  suitColor: SuitColorId;
 }
 
 export interface UserPreferences {

@@ -566,21 +566,94 @@
   outline: none;
 }
 
-/* Step 3: 3D Flow Coach Stage */
+/* Step 3: Live 3D Flow Companion Customizer Stage */
+.floatingMascotLive {
+  position: absolute;
+  right: 4px;
+  bottom: -14px;
+  z-index: 3;
+  filter: drop-shadow(0 12px 18px rgba(17, 19, 24, 0.16));
+}
+
 .coachStage {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-3);
   border-radius: var(--radius-panel);
   background-color: var(--bg-card);
   background-image: radial-gradient(
-    circle at 50% 35%,
+    circle at 50% 42%,
     var(--bg-yellow-tint) 0%,
-    transparent 65%
+    rgba(213, 224, 236, 0.28) 46%,
+    transparent 74%
   );
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-sm);
+}
+
+.coachStageTop {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.live3dBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-hairline);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.live3dDot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background-color: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+}
+
+.stageDragHint {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.live3dPodium {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: -4px 0 -2px;
+}
+
+.live3dShadow {
+  width: 112px;
+  height: 16px;
+  margin-top: -12px;
+  border-radius: var(--radius-full);
+  background: radial-gradient(ellipse at center, rgba(17, 19, 24, 0.18) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.customizerCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background-color: var(--bg-card);
   border: 1px solid var(--border-hairline);
   box-shadow: var(--shadow-sm);
 }

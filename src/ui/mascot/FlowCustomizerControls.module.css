@@ -1,0 +1,251 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+.compact {
+  gap: 11px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.groupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.groupTitleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.groupIcon {
+  color: var(--text-secondary);
+}
+
+.groupTitle {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.groupSelectedValue {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* 5-column Fish Coat Swatches */
+.fishGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.fishPill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 4px 8px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-hairline);
+  background-color: var(--bg-card);
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.fishPill:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.fishPill:active {
+  transform: scale(0.96);
+}
+
+.fishPillActive {
+  border-color: var(--accent-primary);
+  background-color: var(--bg-page);
+  box-shadow: 0 4px 12px rgba(17, 19, 24, 0.08);
+}
+
+.fishOrb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.45),
+    0 2px 6px rgba(17, 19, 24, 0.18);
+}
+
+.compact .fishOrb {
+  width: 25px;
+  height: 25px;
+}
+
+.orbCheck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background-color: rgba(17, 19, 24, 0.72);
+  color: #ffffff;
+  backdrop-filter: blur(2px);
+}
+
+.fishLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+
+.fishPillActive .fishLabel {
+  color: var(--text-primary);
+}
+
+/* 2x2 Tailored Suit Cards */
+.suitGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.suitCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-hairline);
+  background-color: var(--bg-card);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.compact .suitCard {
+  padding: 8px 10px;
+  gap: 8px;
+}
+
+.suitCard:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.suitCard:active {
+  transform: scale(0.97);
+}
+
+.suitCardActive {
+  border-color: var(--accent-primary);
+  background-color: var(--bg-page);
+  box-shadow: 0 4px 12px rgba(17, 19, 24, 0.08);
+}
+
+.suitSwatch {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.25),
+    0 2px 6px rgba(17, 19, 24, 0.16);
+}
+
+.compact .suitSwatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+
+/* Crisp white shirt V-collar peek + silk tie accent */
+.suitCollarV {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 12px solid rgba(255, 255, 255, 0.94);
+}
+
+.suitTieDot {
+  position: relative;
+  z-index: 1;
+  width: 5px;
+  height: 15px;
+  border-radius: 2px 2px 3px 3px;
+  margin-bottom: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.suitText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.suitLabel {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.suitTag {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.suitCheck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-primary);
+  color: var(--accent-primary-ink);
+}

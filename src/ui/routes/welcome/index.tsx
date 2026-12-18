@@ -3,13 +3,28 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { webHaptics } from '../../../adapters/web/webHaptics';
 import { getAppHomePath } from '../../../core/appEnv';
-import { CURRENCIES, DEFAULT_CURRENCY, SUIT_CATALOG } from '../../../core/constants';
+import {
+  CURRENCIES,
+  DEFAULT_CURRENCY,
+  DEFAULT_FISH_COLOR,
+  DEFAULT_SUIT_COLOR,
+  FISH_COLOR_CATALOG,
+  SUIT_CATALOG,
+  SUIT_COLOR_CATALOG,
+} from '../../../core/constants';
 import { getBoopLine } from '../../../core/mascotCopy';
 import { getCurrencySymbol, parseMajorToMinor } from '../../../core/moneyFormat';
-import type { CurrencyCode, ThemeMode, WorkspaceScope } from '../../../core/types';
+import type {
+  CurrencyCode,
+  FishColorId,
+  SuitColorId,
+  ThemeMode,
+  WorkspaceScope,
+} from '../../../core/types';
 import { useFlowStore } from '../../../state/useFlowStore';
 import { MoneyAmount } from '../../components/MoneyAmount';
-import { FlowPortrait } from '../../mascot/FlowPortrait';
+import { FlowCustomizerControls } from '../../mascot/FlowCustomizerControls';
+import { FlowLiveCharacter, type FlowExpression } from '../../mascot/FlowLiveCharacter';
 import {
   FlowSplashIntro,
   hasIntroPlayed,
@@ -63,6 +78,10 @@ export function WelcomeRoute() {
   const [walletNameEdited, setWalletNameEdited] = useState(false);
   const [openingRaw, setOpeningRaw] = useState('');
   const [fishName, setFishName] = useState('Flow');
+  const [fishColor, setFishColor] = useState<FishColorId>(DEFAULT_FISH_COLOR);
+  const [suitColor, setSuitColor] = useState<SuitColorId>(DEFAULT_SUIT_COLOR);
+  const [liveExpression, setLiveExpression] = useState<FlowExpression>('curious');
+  const [livePokeSeq, setLivePokeSeq] = useState(0);
   const [boopIndex, setBoopIndex] = useState(0);
 
   const currencyCfg = CURRENCIES[currency] ?? CURRENCIES[DEFAULT_CURRENCY];
@@ -110,6 +129,8 @@ export function WelcomeRoute() {
       businessName: businessName.trim() || 'My business',
       theme: themeChoice,
       fishName: fishName.trim() || 'Flow',
+      fishColor,
+      suitColor,
     });
     navigate(getAppHomePath(), { replace: true });
   };
@@ -124,6 +145,20 @@ export function WelcomeRoute() {
   const handleBoopCoach = () => {
     webHaptics.light();
     setBoopIndex((prev) => prev + 1);
+    setLivePokeSeq((n) => n + 1);
+    setLiveExpression((prev) => (prev === 'smile' ? 'curious' : 'smile'));
+  };
+
+  const handleSelectFishColor = (next: FishColorId) => {
+    setFishColor(next);
+    setLiveExpression('smile');
+    setLivePokeSeq((n) => n + 1);
+  };
+
+  const handleSelectSuitColor = (next: SuitColorId) => {
+    setSuitColor(next);
+    setLiveExpression('smile');
+    setLivePokeSeq((n) => n + 1);
   };
 
   const resolvedWalletName =
@@ -188,22 +223,20 @@ export function WelcomeRoute() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                className={styles.floatingMascotBtn}
-                onClick={handleBoopCoach}
-                aria-label="Tap 3D Flow Coach"
-                title="Tap Flow"
+              <div
+                className={styles.floatingMascotLive}
+                title="Drag to spin or tap Flow"
               >
-                <span className={styles.welcomeFloatWrap}>
-                  <FlowPortrait
-                    suitId="3d-coach"
-                    size="lg"
-                    shape="rounded"
-                    bordered={false}
-                  />
-                </span>
-              </button>
+                <FlowLiveCharacter
+                  expression={liveExpression}
+                  fishColor={fishColor}
+                  suitColor={suitColor}
+                  size={104}
+                  interactive
+                  pokeSignal={livePokeSeq}
+                  onPoke={handleBoopCoach}
+                />
+              </div>
             </div>
 
             <div className={styles.heroCopy}>
@@ -527,56 +560,79 @@ export function WelcomeRoute() {
           </section>
         ) : null}
 
-        {/* STEP 3: Meet Flow, Name Your Aquarium Pet & Launch */}
+        {/* STEP 3: Customize Your Live 3D Flow Companion & Launch */}
         {step === 3 ? (
-          <section className={styles.stepSection} aria-label="Meet Flow and launch">
+          <section className={styles.stepSection} aria-label="Customize your Flow companion">
             <div className={styles.coachStage}>
+              <div className={styles.coachStageTop}>
+                <span className={styles.live3dBadge}>
+                  <span className={styles.live3dDot} aria-hidden="true" />
+                  <span>Live 3D Pet</span>
+                </span>
+                <span className={styles.stageDragHint}>Drag to spin · Tap to boop</span>
+              </div>
+
               <div className={styles.coachSpeech} aria-live="polite">
                 {coachLine}
               </div>
 
-              <button
-                type="button"
-                className={styles.coachTapBtn}
-                onClick={handleBoopCoach}
-                aria-label="Tap 3D Flow Coach"
-                title="Tap Flow"
-              >
-                <span className={styles.welcomeFloatWrap}>
-                  <FlowPortrait
-                    suitId="3d-coach"
-                    size="xl"
-                    shape="rounded"
-                    bordered={false}
-                  />
-                </span>
-              </button>
+              <div className={styles.live3dPodium}>
+                <FlowLiveCharacter
+                  expression={liveExpression}
+                  fishColor={fishColor}
+                  suitColor={suitColor}
+                  size={176}
+                  interactive
+                  pokeSignal={livePokeSeq}
+                  onPoke={handleBoopCoach}
+                />
+                <span className={styles.live3dShadow} aria-hidden="true" />
+              </div>
 
               <div className={styles.coachMeta}>
-                <h1 className={styles.stepTitle}>Meet {resolvedFishName}</h1>
+                <h1 className={styles.stepTitle}>Customize {resolvedFishName}</h1>
                 <p className={styles.heroSubtitle}>
-                  Your 3D companion &amp; Aquarium fish grows and multiplies as your real savings
-                  climb.
+                  Pick a coat, tailored suit, and name for your 3D companion.
                 </p>
               </div>
             </div>
 
-            <div className={styles.fieldGroup}>
-              <label htmlFor="welcome-fish-name" className={styles.fieldLabel}>
-                Name your Flow pet
-              </label>
-              <input
-                id="welcome-fish-name"
-                type="text"
-                className={styles.textInput}
-                value={fishName}
-                onChange={(event) => setFishName(event.target.value)}
-                placeholder={coachMeta.shortName}
-                maxLength={22}
+            <div className={styles.customizerCard}>
+              <FlowCustomizerControls
+                fishColor={fishColor}
+                suitColor={suitColor}
+                onSelectFishColor={handleSelectFishColor}
+                onSelectSuitColor={handleSelectSuitColor}
+                compact
               />
+
+              <div className={styles.fieldGroup}>
+                <label htmlFor="welcome-fish-name" className={styles.fieldLabel}>
+                  Name your Flow pet
+                </label>
+                <input
+                  id="welcome-fish-name"
+                  type="text"
+                  className={styles.textInput}
+                  value={fishName}
+                  onChange={(event) => setFishName(event.target.value)}
+                  placeholder={coachMeta.shortName}
+                  maxLength={22}
+                />
+              </div>
             </div>
 
             <div className={styles.recapList} aria-label="Setup summary">
+              <div className={styles.recapRow}>
+                <span className={styles.recapKey}>Companion</span>
+                <span className={styles.recapValue}>
+                  <span>{resolvedFishName}</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>{FISH_COLOR_CATALOG[fishColor].label}</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>{SUIT_COLOR_CATALOG[suitColor].label}</span>
+                </span>
+              </div>
               <div className={styles.recapRow}>
                 <span className={styles.recapKey}>Currency</span>
                 <span className={styles.recapValue}>

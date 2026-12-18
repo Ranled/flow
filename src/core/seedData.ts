@@ -1,5 +1,14 @@
 import { createDefaultAquariumState } from './aquarium';
-import { CURRENCIES, DEFAULT_CURRENCY, DEFAULT_SUIT_ID, SUIT_CATALOG } from './constants';
+import {
+  CURRENCIES,
+  DEFAULT_CURRENCY,
+  DEFAULT_FISH_COLOR,
+  DEFAULT_SUIT_COLOR,
+  DEFAULT_SUIT_ID,
+  FISH_COLOR_CATALOG,
+  SUIT_CATALOG,
+  SUIT_COLOR_CATALOG,
+} from './constants';
 import { daysAgoIso } from './dateUtils';
 import type {
   BudgetGuard,
@@ -7,9 +16,11 @@ import type {
   Category,
   CategorySwatch,
   CurrencyCode,
+  FishColorId,
   FlowSnapshot,
   MascotPreferences,
   SavingsGoal,
+  SuitColorId,
   SuitId,
   ThemeMode,
   Transaction,
@@ -760,6 +771,8 @@ export function createSeedSnapshot(refDate: Date = new Date()): FlowSnapshot {
       appIconId: DEFAULT_SUIT_ID,
       autoTailor: true,
       boopCount: 0,
+      fishColor: DEFAULT_FISH_COLOR,
+      suitColor: DEFAULT_SUIT_COLOR,
     },
     wallets: [...stampBusiness(wallets, SITEWORKS_BUSINESS_ID), ...kiosk.wallets],
     categories: [...categories, ...kiosk.categories],
@@ -773,6 +786,8 @@ export interface FreshSetupOptions {
   businessName?: string;
   theme?: ThemeMode;
   fishName?: string;
+  fishColor?: FishColorId;
+  suitColor?: SuitColorId;
 }
 
 /**
@@ -799,6 +814,8 @@ export function createBlankInitialSnapshot(): FlowSnapshot {
       appIconId: DEFAULT_SUIT_ID,
       autoTailor: true,
       boopCount: 0,
+      fishColor: DEFAULT_FISH_COLOR,
+      suitColor: DEFAULT_SUIT_COLOR,
     },
     wallets: [],
     categories: [],
@@ -821,6 +838,8 @@ export function createFreshSnapshot(
   const cleanBizName = options?.businessName?.trim() || 'My business';
   const theme = normalizeTheme(options?.theme ?? 'default');
   const cleanFishName = options?.fishName?.trim().slice(0, 22) || 'Flow';
+  const fishColor = normalizeFishColor(options?.fishColor);
+  const suitColor = normalizeSuitColor(options?.suitColor);
 
   const primaryWallet: Wallet = {
     id: `w-${workspace === 'business' ? 'b' : 'p'}-main`,
@@ -866,6 +885,8 @@ export function createFreshSnapshot(
       appIconId: DEFAULT_SUIT_ID,
       autoTailor: true,
       boopCount: 0,
+      fishColor,
+      suitColor,
     },
     wallets: stampBusiness([primaryWallet, secondaryWallet], FRESH_BUSINESS_ID),
     categories: createDefaultCategories(FRESH_BUSINESS_ID),
@@ -893,9 +914,13 @@ export function isCategorySwatch(value: unknown): value is CategorySwatch {
 
 export type RawFlowSnapshot = Omit<Partial<FlowSnapshot>, 'preferences' | 'mascotPrefs'> & {
   preferences?: Partial<Omit<UserPreferences, 'theme'>> & { theme?: string };
-  mascotPrefs?: Partial<Omit<MascotPreferences, 'defaultSuitId' | 'appIconId'>> & {
+  mascotPrefs?: Partial<
+    Omit<MascotPreferences, 'defaultSuitId' | 'appIconId' | 'fishColor' | 'suitColor'>
+  > & {
     defaultSuitId?: string;
     appIconId?: string;
+    fishColor?: string;
+    suitColor?: string;
   };
 };
 
@@ -907,6 +932,18 @@ function normalizeSuitId(suitId: unknown): SuitId {
   return typeof suitId === 'string' && suitId in SUIT_CATALOG
     ? (suitId as SuitId)
     : DEFAULT_SUIT_ID;
+}
+
+function normalizeFishColor(color: unknown): FishColorId {
+  return typeof color === 'string' && color in FISH_COLOR_CATALOG
+    ? (color as FishColorId)
+    : DEFAULT_FISH_COLOR;
+}
+
+function normalizeSuitColor(color: unknown): SuitColorId {
+  return typeof color === 'string' && color in SUIT_COLOR_CATALOG
+    ? (color as SuitColorId)
+    : DEFAULT_SUIT_COLOR;
 }
 
 function normalizeCurrency(currency: unknown): CurrencyCode {
@@ -960,6 +997,8 @@ export function normalizeSnapshot(raw: RawFlowSnapshot): FlowSnapshot {
       typeof rawMascot?.boopCount === 'number' && Number.isFinite(rawMascot.boopCount)
         ? Math.max(0, Math.round(rawMascot.boopCount))
         : 0,
+    fishColor: normalizeFishColor(rawMascot?.fishColor),
+    suitColor: normalizeSuitColor(rawMascot?.suitColor),
   };
 
   const hasExplicitBusinessesArray = Array.isArray(raw.businesses);

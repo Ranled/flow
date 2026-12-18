@@ -1,4 +1,4 @@
-import type { CategorySwatch, CurrencyCode, SuitId } from './types';
+import type { CategorySwatch, CurrencyCode, FishColorId, SuitColorId, SuitId } from './types';
 
 export interface CurrencyConfig {
   code: CurrencyCode;
@@ -19,6 +19,117 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
 export const DEFAULT_CURRENCY: CurrencyCode = 'PHP';
 
 export const DEFAULT_SUIT_ID: SuitId = '3d-coach';
+export const DEFAULT_FISH_COLOR: FishColorId = 'orange';
+export const DEFAULT_SUIT_COLOR: SuitColorId = 'brown';
+
+export interface FishColorMeta {
+  id: FishColorId;
+  label: string;
+  tagline: string;
+  swatchPrimary: string;
+  swatchSecondary: string;
+  isDefault?: boolean;
+}
+
+export const FISH_COLOR_CATALOG: Record<FishColorId, FishColorMeta> = {
+  orange: {
+    id: 'orange',
+    label: 'Orange',
+    tagline: 'Classic koi',
+    swatchPrimary: '#f58426',
+    swatchSecondary: '#ffd996',
+    isDefault: true,
+  },
+  black: {
+    id: 'black',
+    label: 'Black',
+    tagline: 'Midnight onyx',
+    swatchPrimary: '#242830',
+    swatchSecondary: '#667085',
+  },
+  red: {
+    id: 'red',
+    label: 'Red',
+    tagline: 'Crimson koi',
+    swatchPrimary: '#dc352e',
+    swatchSecondary: '#ff9b8a',
+  },
+  yellow: {
+    id: 'yellow',
+    label: 'Yellow',
+    tagline: 'Sunburst gold',
+    swatchPrimary: '#eab308',
+    swatchSecondary: '#fef08a',
+  },
+  purple: {
+    id: 'purple',
+    label: 'Purple',
+    tagline: 'Amethyst fin',
+    swatchPrimary: '#7c3aed',
+    swatchSecondary: '#d8b4fe',
+  },
+};
+
+export const FISH_COLOR_LIST: FishColorMeta[] = [
+  FISH_COLOR_CATALOG.orange,
+  FISH_COLOR_CATALOG.black,
+  FISH_COLOR_CATALOG.red,
+  FISH_COLOR_CATALOG.yellow,
+  FISH_COLOR_CATALOG.purple,
+];
+
+export interface SuitColorMeta {
+  id: SuitColorId;
+  label: string;
+  tagline: string;
+  fabricHex: string;
+  lapelHex: string;
+  tieHex: string;
+  isDefault?: boolean;
+}
+
+export const SUIT_COLOR_CATALOG: Record<SuitColorId, SuitColorMeta> = {
+  brown: {
+    id: 'brown',
+    label: 'Brown Suit',
+    tagline: 'Warm wool',
+    fabricHex: '#7d5b42',
+    lapelHex: '#593e2b',
+    tieHex: '#436496',
+    isDefault: true,
+  },
+  black: {
+    id: 'black',
+    label: 'Black Suit',
+    tagline: 'Obsidian',
+    fabricHex: '#1f2229',
+    lapelHex: '#111318',
+    tieHex: '#b8323e',
+  },
+  purple: {
+    id: 'purple',
+    label: 'Purple Suit',
+    tagline: 'Royal plum',
+    fabricHex: '#5c3a82',
+    lapelHex: '#3e235c',
+    tieHex: '#a78bfa',
+  },
+  blue: {
+    id: 'blue',
+    label: 'Blue Suit',
+    tagline: 'Classic navy',
+    fabricHex: '#244a85',
+    lapelHex: '#17325e',
+    tieHex: '#60a5fa',
+  },
+};
+
+export const SUIT_COLOR_LIST: SuitColorMeta[] = [
+  SUIT_COLOR_CATALOG.brown,
+  SUIT_COLOR_CATALOG.black,
+  SUIT_COLOR_CATALOG.purple,
+  SUIT_COLOR_CATALOG.blue,
+];
 
 export interface SuitMeta {
   id: SuitId;

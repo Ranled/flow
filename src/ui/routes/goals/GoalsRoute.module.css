@@ -760,3 +760,717 @@
     gap: var(--space-4);
   }
 }
+
+/* ============================================================================
+   DREAM VAULT FLAGSHIP UPGRADES (Photo Reveal, Pace Monitor, Lock, Trophy)
+   ============================================================================ */
+
+/* Active vs Trophy Shelf Sub-Tabs */
+.vaultTabs {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background-color: var(--bg-raised);
+  border: 1px solid var(--border-hairline);
+}
+
+.vaultTabBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: calc(var(--radius-control) - 3px);
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.vaultTabBtnActive {
+  background-color: var(--bg-card);
+  border-color: var(--border-hairline);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.vaultTabCount {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-raised);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Boxed Soft-Edged Photo Frame with Circling Theme-Gradient Outline */
+@property --flow-goal-ring {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes goalRingOrbit {
+  to {
+    --flow-goal-ring: 360deg;
+  }
+}
+
+.goalCardWithPhoto {
+  padding-top: 16px;
+}
+
+.photoBoxStage {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.photoRingFrame {
+  position: relative;
+  width: 100%;
+  max-width: 248px;
+  aspect-ratio: 1 / 1;
+  padding: 3px;
+  border-radius: 22px;
+  background: conic-gradient(
+    from var(--flow-goal-ring, 0deg),
+    #ffe27a,
+    #fffdf7,
+    #ffa952,
+    #fff4d2,
+    #ffe27a
+  );
+  animation: goalRingOrbit 4.5s linear infinite;
+  box-shadow:
+    0 6px 20px rgba(255, 169, 82, 0.22),
+    var(--shadow-sm);
+}
+
+:global([data-theme='monochrome']) .photoRingFrame {
+  background: conic-gradient(
+    from var(--flow-goal-ring, 0deg),
+    var(--text-primary),
+    var(--border-strong),
+    var(--bg-card),
+    var(--text-secondary),
+    var(--text-primary)
+  );
+  box-shadow: var(--shadow-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photoRingFrame {
+    animation: none;
+  }
+}
+
+.photoHero {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 19px;
+  overflow: hidden;
+  background-color: var(--bg-raised);
+}
+
+.photoBase {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(88%) blur(2.6px) brightness(0.92);
+  transform: scale(1.03);
+}
+
+.photoReveal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: clip-path 500ms var(--ease-out);
+}
+
+.photoRevealSeam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bg-card) 92%, transparent) 0%,
+    var(--accent-yellow) 50%,
+    color-mix(in srgb, var(--bg-card) 92%, transparent) 100%
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent-yellow) 65%, transparent);
+  pointer-events: none;
+  transition: left 500ms var(--ease-out);
+}
+
+.photoScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bg-hero-dark) 28%, transparent) 0%,
+    transparent 45%,
+    color-mix(in srgb, var(--bg-hero-dark) 44%, transparent) 100%
+  );
+  pointer-events: none;
+}
+
+.photoTopBadges {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.photoBottomCaption {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.photoGlassPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--bg-card) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--bg-card) 55%, transparent);
+  backdrop-filter: blur(8px);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.photoGlassPillDark {
+  background: color-mix(in srgb, var(--bg-hero-dark) 84%, transparent);
+  border-color: color-mix(in srgb, var(--text-on-dark) 18%, transparent);
+  color: var(--text-on-dark);
+}
+
+/* Header Action Buttons (Edit / Lock / Link) */
+.headerRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.iconActionBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-raised);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.iconActionBtn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.lockBadgeInline {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-yellow-tint);
+  border: 1px solid var(--border-hairline);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Optional Store Link & Note */
+.goalNoteRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.goalNoteText {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.storeLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-raised);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+/* Smart Pace & ETA Monitor Strip (#2) */
+.paceBox {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background-color: var(--bg-raised);
+  border: 1px solid var(--border-hairline);
+}
+
+.paceTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.paceStatusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 600;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+}
+
+.paceAhead {
+  color: var(--semantic-positive);
+  border-color: color-mix(in srgb, var(--semantic-positive) 30%, var(--border-hairline));
+}
+
+.paceOnTrack {
+  color: var(--accent-brand);
+  border-color: color-mix(in srgb, var(--accent-brand) 30%, var(--border-hairline));
+}
+
+.paceBehind {
+  color: var(--semantic-warning);
+  border-color: color-mix(in srgb, var(--semantic-warning) 35%, var(--border-hairline));
+}
+
+.paceOverdue {
+  color: var(--semantic-negative);
+  border-color: color-mix(in srgb, var(--semantic-negative) 32%, var(--border-hairline));
+}
+
+.streakPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.paceDetailsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.paceStrong {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Deposit History Timeline Toggle */
+.historyToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 2px 0;
+  border: none;
+  border-top: 1px solid var(--border-hairline);
+  background: transparent;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.historyList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+}
+
+.historyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background-color: var(--bg-page);
+}
+
+.historyRowLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.historyNote {
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.historyDate {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.historyAmountPos {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--semantic-positive);
+  flex-shrink: 0;
+}
+
+.historyAmountNeg {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--semantic-negative);
+  flex-shrink: 0;
+}
+
+/* Live 3D Celebration Card on 100% Funded (#4) */
+.celebrationLive3d {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: linear-gradient(
+    130deg,
+    var(--bg-yellow-tint) 0%,
+    var(--bg-card) 58%,
+    var(--bg-blue-tint) 100%
+  );
+  border: 1px solid var(--border-strong);
+}
+
+.celebration3dStage {
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Photo Upload Dropzone inside Create/Edit Sheet */
+.photoUploadBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.photoPreviewWrap {
+  position: relative;
+  width: 204px;
+  height: 204px;
+  margin: 0 auto;
+  padding: 3px;
+  border-radius: 20px;
+  background: conic-gradient(
+    from var(--flow-goal-ring, 0deg),
+    #ffe27a,
+    #fffdf7,
+    #ffa952,
+    #fff4d2,
+    #ffe27a
+  );
+  animation: goalRingOrbit 4.5s linear infinite;
+  box-shadow: 0 4px 14px rgba(255, 169, 82, 0.20);
+}
+
+.photoPreviewInner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 17px;
+  overflow: hidden;
+  background-color: var(--bg-raised);
+}
+
+.photoPreviewImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photoPreviewActions {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.photoDropBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 76px;
+  border-radius: var(--radius-control);
+  border: 1.5px dashed var(--border-strong);
+  background-color: var(--bg-raised);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Locked Pot Switch Row */
+.toggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 13px 14px;
+  border-radius: var(--radius-control);
+  background-color: var(--bg-raised);
+  border: 1px solid var(--border-hairline);
+  cursor: pointer;
+}
+
+.toggleCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggleTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.toggleSub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.togglePill {
+  width: 42px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background-color: var(--border-strong);
+  position: relative;
+  flex-shrink: 0;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.togglePillOn {
+  background-color: var(--bg-hero-dark);
+}
+
+.toggleThumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-card);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.togglePillOn .toggleThumb {
+  transform: translateX(18px);
+}
+
+/* Locked Pot Early-Withdrawal Warning Card */
+.lockWarningCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  background-color: var(--bg-yellow-tint);
+  border: 1px solid color-mix(in srgb, var(--semantic-warning) 55%, var(--border-strong));
+}
+
+.lockWarningHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.lockWarningText {
+  font-size: 12.5px;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.lockWarningActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.dangerBtn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--semantic-negative) 45%, transparent);
+  background-color: color-mix(in srgb, var(--semantic-negative) 12%, var(--bg-card));
+  color: var(--semantic-negative);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.deleteSection {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Trophy Shelf Card (#4) */
+.trophyCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-panel);
+  background: linear-gradient(
+    145deg,
+    var(--bg-yellow-tint) 0%,
+    var(--bg-card) 48%,
+    var(--bg-blue-tint) 100%
+  );
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.trophyPhotoWrap {
+  width: 100%;
+  height: 100%;
+  border-radius: 19px;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-raised);
+}
+
+.trophyPhotoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.trophyBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-hero-dark);
+  color: var(--text-on-dark);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Bought Sheet Preview */
+.boughtHero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-control);
+  background: linear-gradient(
+    130deg,
+    var(--bg-yellow-tint) 0%,
+    var(--bg-card) 60%,
+    var(--bg-blue-tint) 100%
+  );
+  border: 1px solid var(--border-strong);
+}
+
+.boughtThumb {
+  width: 68px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+}

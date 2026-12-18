@@ -886,3 +886,47 @@
     color: var(--text-primary);
   }
 }
+
+/* Dream Vault Share Win Photo & Duration Pill */
+.goalSharePhotoRing {
+  width: 78px;
+  height: 78px;
+  padding: 2.5px;
+  border-radius: 16px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #ffe27a 0%, #fffdf7 46%, #ffa952 100%);
+  box-shadow: 0 4px 12px rgba(255, 169, 82, 0.22);
+}
+
+:global([data-theme='monochrome']) .goalSharePhotoRing {
+  background: linear-gradient(135deg, var(--text-primary) 0%, var(--bg-card) 50%, var(--border-strong) 100%);
+  box-shadow: var(--shadow-sm);
+}
+
+.goalSharePhotoImg {
+  width: 100%;
+  height: 100%;
+  border-radius: 13.5px;
+  object-fit: cover;
+  display: block;
+}
+
+.goalDurationPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, #fff6d6 0%, #fffdf7 55%, #ffecd6 100%);
+  border: 1px solid rgba(255, 169, 82, 0.42);
+  color: var(--text-primary);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+:global([data-theme='monochrome']) .goalDurationPill {
+  background: var(--bg-raised);
+  border-color: var(--border-strong);
+}
