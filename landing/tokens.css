@@ -1,22 +1,81 @@
 :root {
   color-scheme: light;
-  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
-  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
-  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
-  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
-  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
-  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  --color-paper: oklch(99.5% 0.003 100); --color-paper-2: oklch(97% 0.004 100); --color-paper-3: oklch(94% 0.006 100);
-  --color-ink: oklch(16% 0 0); --color-ink-2: oklch(28% 0 0); --color-muted: oklch(44% 0 0);
-  --color-rule: oklch(89% 0.004 100); --color-rule-2: oklch(93.5% 0.003 100);
-  --color-accent: oklch(50% 0.095 188); --color-accent-ink: oklch(99.5% 0.003 100); --color-accent-soft: oklch(93% 0.05 190); --color-accent-soft-ink: oklch(27% 0.045 190);
-  --color-focus: oklch(50% 0.095 188);
-  --font-display: "Epilogue", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display);
-  --font-outlier: "IBM Plex Mono", ui-monospace, monospace;
-  --radius-card: 12px; --radius-pill: 999px; --rule-hair: 1px;
-  --shadow-card: 0 20px 40px oklch(20% 0 0 / 0.16);
-  --tracking-display: -0.04em; --display-weight: 700;
+
+  /* Vibrant FLOW Orange & White Brand Palette */
+  --bg-backdrop: #F4EFEA;
+  --bg-shell: #FBF9F7;
+  --bg-surface: #FFFFFF;
+  --bg-tint: #FFF3E8;
+  --bg-tint-strong: #FFE4CC;
+  --bg-soft: #F6F1EC;
+
+  --ink-primary: #171311;
+  --ink-secondary: #4C423C;
+  --ink-muted: #7C6E65;
+
+  --brand-orange: #FF6B1A;
+  --brand-orange-deep: #E55306;
+  --brand-orange-glow: #FF934F;
+  --brand-orange-soft: rgba(255, 107, 26, 0.12);
+  --brand-orange-soft-2: rgba(255, 107, 26, 0.22);
+
+  --dark-card: #171311;
+  --dark-card-2: #241E1B;
+  --dark-ink: #FFFFFF;
+  --dark-muted: rgba(255, 255, 255, 0.68);
+
+  --border-subtle: rgba(23, 19, 17, 0.08);
+  --border-strong: rgba(23, 19, 17, 0.14);
+  --border-orange: rgba(255, 107, 26, 0.28);
+
+  --shadow-shell: 0 28px 70px rgba(23, 19, 17, 0.09), 0 4px 16px rgba(23, 19, 17, 0.04);
+  --shadow-card: 0 12px 32px rgba(23, 19, 17, 0.05);
+  --shadow-orange: 0 10px 26px rgba(255, 107, 26, 0.28);
+
+  /* Typography */
+  --font-display: "Plus Jakarta Sans", "Epilogue", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Radii */
+  --radius-shell: 32px;
+  --radius-panel: 26px;
+  --radius-card: 22px;
+  --radius-sm: 14px;
+  --radius-pill: 999px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 150ms;
+  --dur-med: 260ms;
+}
+
+/* Live Monochrome Ink Mode — matches FLOW Android/Web Monochrome Theme */
+html[data-theme="monochrome"] {
+  --bg-backdrop: #E9E9E9;
+  --bg-shell: #F6F6F6;
+  --bg-surface: #FFFFFF;
+  --bg-tint: #EFEFEF;
+  --bg-tint-strong: #E2E2E2;
+  --bg-soft: #F1F1F1;
+
+  --ink-primary: #111111;
+  --ink-secondary: #3A3A3A;
+  --ink-muted: #6E6E6E;
+
+  --brand-orange: #161616;
+  --brand-orange-deep: #000000;
+  --brand-orange-glow: #4B4B4B;
+  --brand-orange-soft: rgba(17, 17, 17, 0.08);
+  --brand-orange-soft-2: rgba(17, 17, 17, 0.16);
+
+  --dark-card: #111111;
+  --dark-card-2: #222222;
+  --border-orange: rgba(17, 17, 17, 0.22);
+  --shadow-orange: 0 10px 26px rgba(0, 0, 0, 0.18);
+}
+
+html[data-theme="monochrome"] .flow-3d-canvas,
+html[data-theme="monochrome"] .avatar-chip img,
+html[data-theme="monochrome"] .brand-emblem img,
+html[data-theme="monochrome"] .screen-preview-img {
+  filter: grayscale(1) contrast(1.06);
 }
