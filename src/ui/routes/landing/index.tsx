@@ -179,6 +179,9 @@ export function LandingRoute() {
   const [expression, setExpression] = useState<FlowExpression>('curious');
   const [pokeSignal, setPokeSignal] = useState(0);
   const [modelReady, setModelReady] = useState(false);
+  const [stageSize, setStageSize] = useState(() =>
+    typeof window !== 'undefined' && window.innerWidth < 480 ? 236 : 295,
+  );
   const [activeAvatarIdx, setActiveAvatarIdx] = useState(0);
   const [landingTheme, setLandingTheme] = useState<'default' | 'monochrome'>('default');
   const [privacyBlur, setPrivacyBlur] = useState(false);
@@ -214,6 +217,9 @@ export function LandingRoute() {
 
   useEffect(() => {
     document.title = 'FLOW | Pocket Ledger, Savings Goals & Beta Access';
+    const onResize = () => setStageSize(window.innerWidth < 480 ? 236 : 295);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
   useEffect(() => {
@@ -596,7 +602,7 @@ export function LandingRoute() {
                   expression={expression}
                   fishColor={fishColor}
                   suitColor={suitColor}
-                  size={295}
+                  size={stageSize}
                   interactive
                   pokeSignal={pokeSignal}
                   onReady={() => setModelReady(true)}
