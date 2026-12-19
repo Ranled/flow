@@ -16,8 +16,10 @@ import homeMonoImg from './assets/home-monochrome-phone.png';
 import './LandingRoute.css';
 
 const CREATOR_EMAIL = 'vallejoraianlee@gmail.com';
-// Set VITE_WEB3FORMS_ACCESS_KEY in Vercel Environment Variables (or paste your free key from web3forms.com)
-const WEB3FORMS_ACCESS_KEY = (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined)?.trim() ?? '';
+// Public Web3Forms access key (reads VITE_WEB3FORMS_ACCESS_KEY if set in Vercel, otherwise uses default public key)
+const WEB3FORMS_ACCESS_KEY =
+  (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined)?.trim() ||
+  '3ee8b10b-a322-4ebb-9d1a-3835608ab9d3';
 
 const FISH_OPTIONS: ReadonlyArray<{
   id: FishColorId;
