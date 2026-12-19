@@ -7,8 +7,8 @@ export interface StorageAdapter {
 }
 
 export interface ShareAdapter {
-  exportNodeToPng(element: HTMLElement, filename: string): Promise<void>;
-  downloadTextFile(content: string, filename: string, mimeType: string): void;
+  exportNodeToPng(element: HTMLElement, filename: string): Promise<boolean>;
+  downloadTextFile(content: string, filename: string, mimeType: string): Promise<boolean>;
   copyText(text: string): Promise<boolean>;
 }
 

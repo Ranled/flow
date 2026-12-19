@@ -21,6 +21,12 @@ Thumbs.db
 .env
 .env*.local
 
+# Android signing secrets & release bundles (NEVER commit keystores or passwords!)
+android/keystore.properties
+*.jks
+*.keystore
+*.aab
+
 # Android local build artifacts (keep root FLOW-Money-Tracker.apk tracked!)
 android/.gradle/
 android/build/

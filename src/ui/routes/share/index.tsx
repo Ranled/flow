@@ -283,8 +283,10 @@ export function ShareStudioRoute() {
       const ratioSlug = RATIO_OPTIONS.find((r) => r.id === aspectRatio)?.slug ?? '4x5';
       const dateStamp = toLocalDateKey(new Date());
       const filename = `flow-${template}-${ratioSlug}-${dateStamp}.png`;
-      await webShare.exportNodeToPng(cardRef.current, filename);
-      showToast('Share card PNG downloaded');
+      const saved = await webShare.exportNodeToPng(cardRef.current, filename);
+      if (saved) {
+        showToast('Share card PNG saved');
+      }
     } catch {
       showToast('Could not export share card');
     } finally {

@@ -403,7 +403,7 @@ export function SettingsRoute() {
     setShowAddForm(false);
   };
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     const csv = exportLedgerCsv(
       workspaceTransactions,
       snapshot.categories,
@@ -413,23 +413,35 @@ export function SettingsRoute() {
     const dateStamp = toLocalDateKey(new Date());
     const scopeSlug =
       activeWorkspace === 'business' ? slugify(activeBusiness.name) : 'personal';
-    webShare.downloadTextFile(
-      csv,
-      `flow-${scopeSlug}-ledger-${dateStamp}.csv`,
-      'text/csv;charset=utf-8',
-    );
-    showToast(`Exported ${scopeLabel} CSV`);
+    try {
+      const saved = await webShare.downloadTextFile(
+        csv,
+        `flow-${scopeSlug}-ledger-${dateStamp}.csv`,
+        'text/csv;charset=utf-8',
+      );
+      if (saved) {
+        showToast(`Saved ${scopeLabel} CSV`);
+      }
+    } catch {
+      showToast('Could not save CSV file');
+    }
   };
 
-  const handleDownloadBackup = () => {
+  const handleDownloadBackup = async () => {
     const json = serializeBackupJson(snapshot);
     const dateStamp = toLocalDateKey(new Date());
-    webShare.downloadTextFile(
-      json,
-      `flow-backup-${dateStamp}.json`,
-      'application/json;charset=utf-8',
-    );
-    showToast('JSON backup downloaded');
+    try {
+      const saved = await webShare.downloadTextFile(
+        json,
+        `flow-backup-${dateStamp}.json`,
+        'application/json;charset=utf-8',
+      );
+      if (saved) {
+        showToast('JSON backup saved');
+      }
+    } catch {
+      showToast('Could not save JSON backup');
+    }
   };
 
   const handleTriggerRestore = () => {
@@ -1179,7 +1191,7 @@ export function SettingsRoute() {
             <input
               ref={fileInputRef}
               type="file"
-              accept="application/json,.json"
+              accept="application/json,.json,text/plain,application/octet-stream"
               className={styles.hiddenFileInput}
               onChange={handleRestoreFileChange}
               aria-label="Choose JSON backup file"

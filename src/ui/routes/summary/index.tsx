@@ -1004,8 +1004,10 @@ export function SummaryRoute() {
     try {
       const dateStamp = toLocalDateKey(new Date());
       const filename = `${slugifyFilename(mergedSummary.title)}-${dateStamp}.png`;
-      await webShare.exportNodeToPng(cardRef.current, filename);
-      showToast('Summary PNG downloaded');
+      const saved = await webShare.exportNodeToPng(cardRef.current, filename);
+      if (saved) {
+        showToast('Summary PNG saved');
+      }
     } catch {
       showToast('Could not export summary image');
     } finally {
@@ -1013,13 +1015,19 @@ export function SummaryRoute() {
     }
   };
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     if (mergedSummary.count === 0) return;
     const csv = exportSummaryCsv(mergedSummary, snapshot.categories, snapshot.wallets, currency);
     const dateStamp = toLocalDateKey(new Date());
     const filename = `${slugifyFilename(mergedSummary.title)}-${dateStamp}.csv`;
-    webShare.downloadTextFile(csv, filename, 'text/csv;charset=utf-8');
-    showToast('Summary CSV downloaded');
+    try {
+      const saved = await webShare.downloadTextFile(csv, filename, 'text/csv;charset=utf-8');
+      if (saved) {
+        showToast('Summary CSV saved');
+      }
+    } catch {
+      showToast('Could not save summary CSV');
+    }
   };
 
   const cardScopeLabel =
