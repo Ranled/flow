@@ -68,12 +68,12 @@ Everything you need to upload **FLOW** (`com.raianvallejo.flow`) to Google Play 
   • Full Data Ownership — Back up your entire ledger to a JSON file in any folder you choose, and restore it whenever you switch devices.
   • Distraction-Free Design — Switch seamlessly between warm vibrant themes and calm Monochrome focus mode.
 
-  Built by Ryan Lee DevVibe for people who want a fast, beautiful, and genuinely private finance companion.
+  Built by Raian Lee D. Vallejo for people who want a fast, beautiful, and genuinely private finance companion.
   ```
 - **App category:** `Finance`
 - **Tags (choose up to 5):** `Finance`, `Budgeting`, `Expense tracker`, `Personal finance`, `Money manager`
 - **Store listing contact details:**
-  - **Developer name:** `Ryan Lee DevVibe`
+  - **Developer name:** `Raian Lee D. Vallejo`
   - **Email address:** `vallejoraianlee.dev@gmail.com` *(you can change this anytime later in Play Console)*
   - **Website:** `https://flow-offlinemoneytracker.vercel.app/`
   - **Phone number:** *(Optional — leave blank unless required)*
