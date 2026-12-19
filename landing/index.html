@@ -9,6 +9,7 @@
       content="FLOW is an offline pocket ledger and multi-business money tracker with live 3D Flow companion, Savings Goals, Local Flow AI, and Aquarium. Join the Android Beta or iOS Waitlist."
     />
     <link rel="icon" type="image/png" href="./assets/flow-icon.png" />
+    <link rel="preload" href="./assets/flow-mascot.glb" as="fetch" crossorigin="anonymous" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -256,12 +257,20 @@
               </div>
             </div>
 
-            <!-- Center: Live Flowy 3D Model Canvas -->
+            <!-- Center: Live Flowy 3D Model Canvas with Skeleton Loader -->
             <div class="flow-3d-stage" id="flow-3d-stage">
-              <div class="flow-3d-fallback" data-flow-fallback>
-                <img src="./assets/mascots/flow-3d-coach.png" alt="FLOW 3D Mascot" />
+              <div class="flow-3d-skeleton" data-flow-skeleton role="status" aria-live="polite">
+                <div class="skeleton-mascot-shape" aria-hidden="true">
+                  <div class="skeleton-fin"></div>
+                  <div class="skeleton-body"></div>
+                  <div class="skeleton-suit"></div>
+                </div>
+                <div class="skeleton-caption">
+                  <span class="skeleton-spinner" aria-hidden="true"></span>
+                  <span data-flow-progress>Loading 3D Flow...</span>
+                </div>
               </div>
-              <span class="flow-3d-badge" data-flow-status>Loading Live 3D Flow...</span>
+              <span class="flow-3d-badge" data-flow-status>Live 3D · Drag or tap</span>
             </div>
 
             <!-- Right: Expression / Mood Rail (Clean SVG Icons) -->
@@ -672,7 +681,7 @@
             </div>
 
             <div class="founder-sig">
-              <img src="./assets/creator-icon.png" alt="Raian Lee D. Vallejo hand-drawn Go with the FLOW icon" width="52" height="52" />
+              <img src="./assets/creator-icon.png" alt="Raian Lee D. Vallejo hand-drawn Go with the FLOW icon" width="52" height="52" loading="lazy" decoding="async" />
               <div>
                 <strong>Raian Lee D. Vallejo</strong>
                 <span>Student, Business Owner &amp; Creator of FLOW</span>
@@ -723,6 +732,8 @@
               class="screen-preview-img"
               src="./screens/home-default-phone.png"
               alt="FLOW Personal Home screen showing balance, quick actions, and peeking 3D Flow mascot"
+              loading="lazy"
+              decoding="async"
             />
           </div>
 
@@ -821,8 +832,10 @@
                 <textarea id="beta-note" name="note" rows="2" placeholder="e.g. Tracking daily spending &amp; saving for my business inventory..."></textarea>
               </div>
 
-              <button type="submit" class="btn btn--primary" style="width: 100%; padding: 13px 20px;">
-                Register as Beta Tester &amp; Send Email
+              <input type="checkbox" name="botcheck" style="display: none;" tabindex="-1" autocomplete="off" />
+
+              <button type="submit" id="beta-submit-btn" class="btn btn--primary" style="width: 100%; padding: 13px 20px;">
+                Register as Beta Tester
               </button>
             </form>
 
@@ -1222,14 +1235,17 @@
         });
       });
 
-      // 13. Beta Tester Registration Form
+      // 13. Beta Tester Registration Form (Web3Forms silent submit with mailto fallback)
+      // Paste your free public access key from https://web3forms.com below:
+      const WEB3FORMS_ACCESS_KEY = '';
       const betaForm = document.getElementById('beta-form');
+      const betaSubmitBtn = document.getElementById('beta-submit-btn');
       const betaSuccess = document.getElementById('beta-success');
       const betaSuccessMsg = document.getElementById('beta-success-msg');
       const betaMailto = document.getElementById('beta-mailto-link');
       const betaReset = document.getElementById('beta-reset-btn');
 
-      betaForm?.addEventListener('submit', (e) => {
+      betaForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const name = document.getElementById('beta-name').value.trim();
         const email = document.getElementById('beta-email').value.trim();
@@ -1242,11 +1258,53 @@
           `Hi Raian,\n\nI would love to join the FLOW Beta!\n\nName: ${name}\nEmail: ${email}\nRole: ${role}\nPlatform: ${platform}\nNotes / Goals: ${note || 'Excited to test FLOW!'}\n`,
         );
         const mailtoUrl = `mailto:vallejoraianlee@gmail.com?subject=${subject}&body=${body}`;
-
         if (betaMailto) betaMailto.href = mailtoUrl;
-        if (betaSuccessMsg) {
-          betaSuccessMsg.textContent = `Thanks, ${name}! We prepared your beta invite request for ${email} (${platform}). Click below to send it to Raian right away.`;
+
+        if (WEB3FORMS_ACCESS_KEY) {
+          if (betaSubmitBtn) {
+            betaSubmitBtn.disabled = true;
+            betaSubmitBtn.textContent = 'Sending registration...';
+          }
+          try {
+            const res = await fetch('https://api.web3forms.com/submit', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({
+                access_key: WEB3FORMS_ACCESS_KEY,
+                subject: `FLOW Beta Tester Registration: ${name} (${platform})`,
+                from_name: 'FLOW Beta Landing Page',
+                name,
+                email,
+                role,
+                platform,
+                message: note || 'Excited to test FLOW!',
+              }),
+            });
+            const json = await res.json();
+            if (json.success) {
+              if (betaSuccessMsg) {
+                betaSuccessMsg.textContent = `Thanks, ${name}! Your beta request (${email} · ${platform}) was sent directly to Raian. Watch your inbox for your invite!`;
+              }
+              if (betaMailto) betaMailto.style.display = 'none';
+              betaForm.hidden = true;
+              betaSuccess.hidden = false;
+              selectMood('smile');
+              return;
+            }
+          } catch {
+            // Fall through to mailto fallback below
+          } finally {
+            if (betaSubmitBtn) {
+              betaSubmitBtn.disabled = false;
+              betaSubmitBtn.textContent = 'Register as Beta Tester';
+            }
+          }
         }
+
+        if (betaSuccessMsg) {
+          betaSuccessMsg.textContent = `Thanks, ${name}! Your beta request for ${email} (${platform}) is ready. Click below to send it directly to Raian.`;
+        }
+        if (betaMailto) betaMailto.style.display = '';
         betaForm.hidden = true;
         betaSuccess.hidden = false;
         selectMood('smile');

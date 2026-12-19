@@ -31,6 +31,7 @@ export interface FlowLiveCharacterProps {
   lookOffset?: { x: number; y: number };
   pokeSignal?: number;
   onPoke?: () => void;
+  onReady?: () => void;
   className?: string;
 }
 
@@ -43,6 +44,7 @@ export function FlowLiveCharacter({
   lookOffset,
   pokeSignal,
   onPoke,
+  onReady,
   className,
 }: FlowLiveCharacterProps) {
   const storeFishColor = useFlowStore((s) => s.snapshot.mascotPrefs.fishColor ?? DEFAULT_FISH_COLOR);
@@ -69,6 +71,9 @@ export function FlowLiveCharacter({
   const [loaded, setLoaded] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
 
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
+
   expressionRef.current = expression;
   appearanceRef.current = { fishColor: resolvedFishColor, suitColor: resolvedSuitColor };
 
@@ -94,13 +99,16 @@ export function FlowLiveCharacter({
     }
   }, [lookOffset]);
 
-  // Global gentle pointer tracking so Flow's 3D eyes & head follow naturally
+  // Global gentle pointer tracking using cached rect (zero layout reflow on mouse move)
   useEffect(() => {
     if (!interactive || lookOffset) return undefined;
+    const el = containerRef.current;
+    if (!el) return undefined;
+    let rect = el.getBoundingClientRect();
+    const updateRect = () => {
+      if (containerRef.current) rect = containerRef.current.getBoundingClientRect();
+    };
     const handlePointerMove = (e: PointerEvent) => {
-      const el = containerRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
       const nx = THREE.MathUtils.clamp((e.clientX - cx) / 260, -1, 1);
@@ -108,7 +116,13 @@ export function FlowLiveCharacter({
       lookRef.current = { x: nx, y: ny };
     };
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    return () => window.removeEventListener('pointermove', handlePointerMove);
+    window.addEventListener('scroll', updateRect, { passive: true });
+    window.addEventListener('resize', updateRect, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('scroll', updateRect);
+      window.removeEventListener('resize', updateRect);
+    };
   }, [interactive, lookOffset]);
 
   useEffect(() => {
@@ -132,7 +146,7 @@ export function FlowLiveCharacter({
       return undefined;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr);
     renderer.setSize(size, size);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -191,6 +205,7 @@ export function FlowLiveCharacter({
           appearanceRef.current.suitColor,
         );
         setLoaded(true);
+        onReadyRef.current?.();
       })
       .catch(() => {
         if (!disposed) setWebglFailed(true);
@@ -199,9 +214,36 @@ export function FlowLiveCharacter({
     const clock = new THREE.Clock();
     let blinkTimer = 1.6;
     let blinkPhase = 0; // 0 = open, >0 = blinking progress
+    let isVisible = true;
+
+    const syncLoop = () => {
+      if (disposed) return;
+      const shouldRun = isVisible && !document.hidden;
+      if (shouldRun && !rafId) {
+        clock.getDelta();
+        rafId = window.requestAnimationFrame(animate);
+      } else if (!shouldRun && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              isVisible = Boolean(entries[0]?.isIntersecting);
+              syncLoop();
+            },
+            { rootMargin: '120px' },
+          )
+        : null;
+    io?.observe(mount);
+    document.addEventListener('visibilitychange', syncLoop);
 
     const animate = () => {
-      if (disposed) return;
+      rafId = 0;
+      if (disposed || !isVisible || document.hidden) return;
       rafId = window.requestAnimationFrame(animate);
 
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -474,12 +516,14 @@ export function FlowLiveCharacter({
       renderer?.render(scene, camera);
     };
 
-    rafId = window.requestAnimationFrame(animate);
+    syncLoop();
 
     return () => {
       disposed = true;
       modelRootRef.current = null;
-      window.cancelAnimationFrame(rafId);
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', syncLoop);
+      if (rafId) window.cancelAnimationFrame(rafId);
       envTexture?.dispose();
       pmrem?.dispose();
       renderer?.dispose();

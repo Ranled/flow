@@ -537,7 +537,8 @@ function applyFlowAppearance(sceneRoot, fishColor = 'orange', suitColor = 'brown
 export function initFlow3DStage(container) {
   if (!container) return null;
 
-  const fallbackEl = container.querySelector('[data-flow-fallback]');
+  const skeletonEl = container.querySelector('[data-flow-skeleton]');
+  const progressTextEl = container.querySelector('[data-flow-progress]');
   const statusEl = container.querySelector('[data-flow-status]');
 
   const state = {
@@ -567,7 +568,8 @@ export function initFlow3DStage(container) {
     return createFallbackController(state);
   }
 
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  // Cap DPR at 1.5 for crisp visuals with ~44% lower GPU fragment load on HiDPI screens
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio(dpr);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
@@ -605,11 +607,15 @@ export function initFlow3DStage(container) {
   const pivotGroup = new THREE.Group();
   scene.add(pivotGroup);
 
+  let cachedRect = container.getBoundingClientRect();
   let resizeRaf = 0;
+  const updateRect = () => {
+    cachedRect = container.getBoundingClientRect();
+  };
   const resize = () => {
-    const rect = container.getBoundingClientRect();
-    const w = Math.max(200, Math.round(rect.width));
-    const h = Math.max(200, Math.round(rect.height));
+    cachedRect = container.getBoundingClientRect();
+    const w = Math.max(200, Math.round(cachedRect.width));
+    const h = Math.max(200, Math.round(cachedRect.height));
     renderer.setSize(w, h, false);
     const aspect = w / h;
     camera.aspect = aspect;
@@ -626,14 +632,15 @@ export function initFlow3DStage(container) {
     resizeRaf = requestAnimationFrame(resize);
   });
   ro.observe(container);
+  window.addEventListener('scroll', updateRect, { passive: true });
 
-  // Pointer gaze tracking
+  // Pointer gaze tracking using cached rect (zero layout reflow on mouse move)
   window.addEventListener(
     'pointermove',
     (e) => {
-      const rect = container.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
+      if (!isVisible) return;
+      const cx = cachedRect.left + cachedRect.width / 2;
+      const cy = cachedRect.top + cachedRect.height / 2;
       state.lookX = THREE.MathUtils.clamp((e.clientX - cx) / 300, -1, 1);
       state.lookY = THREE.MathUtils.clamp((e.clientY - cy) / 300, -1, 1);
     },
@@ -668,6 +675,9 @@ export function initFlow3DStage(container) {
 
   let rig = null;
   let modelRoot = null;
+  let isVisible = true;
+  let rafId = 0;
+
   const loader = new GLTFLoader();
   loader.load(
     MODEL_URL,
@@ -676,13 +686,19 @@ export function initFlow3DStage(container) {
       pivotGroup.add(modelRoot);
       rig = bindFlowRig(modelRoot);
       applyFlowAppearance(modelRoot, state.fishColor, state.suitColor);
+      renderer.render(scene, camera);
       container.classList.add('is-3d-ready');
-      if (fallbackEl) fallbackEl.setAttribute('aria-hidden', 'true');
+      if (skeletonEl) skeletonEl.setAttribute('aria-hidden', 'true');
       if (statusEl) statusEl.textContent = 'Live 3D · Drag or tap';
     },
-    undefined,
+    (xhr) => {
+      if (progressTextEl && xhr.total > 0) {
+        const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
+        progressTextEl.textContent = `Loading 3D Flow... ${pct}%`;
+      }
+    },
     () => {
-      if (statusEl) statusEl.textContent = '3D Mascot Preview';
+      if (progressTextEl) progressTextEl.textContent = '3D Preview Unavailable';
     },
   );
 
@@ -691,8 +707,34 @@ export function initFlow3DStage(container) {
   let blinkTimer = 1.6;
   let blinkPhase = 0;
 
+  // Pause rendering automatically when scrolled off-screen or tab is hidden
+  const syncLoop = () => {
+    const shouldRun = isVisible && !document.hidden;
+    if (shouldRun && !rafId) {
+      clock.getDelta();
+      rafId = requestAnimationFrame(animate);
+    } else if (!shouldRun && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = Boolean(entries[0]?.isIntersecting);
+        syncLoop();
+      },
+      { rootMargin: '120px' },
+    );
+    io.observe(container);
+  }
+  document.addEventListener('visibilitychange', syncLoop);
+
   const animate = () => {
-    requestAnimationFrame(animate);
+    rafId = 0;
+    if (!isVisible || document.hidden) return;
+    rafId = requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
 
@@ -908,7 +950,7 @@ export function initFlow3DStage(container) {
     renderer.render(scene, camera);
   };
 
-  animate();
+  syncLoop();
 
   return {
     setFishColor(color) {

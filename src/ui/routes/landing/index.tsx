@@ -16,6 +16,8 @@ import homeMonoImg from './assets/home-monochrome-phone.png';
 import './LandingRoute.css';
 
 const CREATOR_EMAIL = 'vallejoraianlee@gmail.com';
+// Set VITE_WEB3FORMS_ACCESS_KEY in Vercel Environment Variables (or paste your free key from web3forms.com)
+const WEB3FORMS_ACCESS_KEY = (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined)?.trim() ?? '';
 
 const FISH_OPTIONS: ReadonlyArray<{
   id: FishColorId;
@@ -174,6 +176,7 @@ export function LandingRoute() {
   const [suitColor, setSuitColor] = useState<SuitColorId>('brown');
   const [expression, setExpression] = useState<FlowExpression>('curious');
   const [pokeSignal, setPokeSignal] = useState(0);
+  const [modelReady, setModelReady] = useState(false);
   const [activeAvatarIdx, setActiveAvatarIdx] = useState(0);
   const [landingTheme, setLandingTheme] = useState<'default' | 'monochrome'>('default');
   const [privacyBlur, setPrivacyBlur] = useState(false);
@@ -204,7 +207,8 @@ export function LandingRoute() {
   const [betaRole, setBetaRole] = useState('Student & Business Owner');
   const [betaPlatform, setBetaPlatform] = useState('Android Beta');
   const [betaNote, setBetaNote] = useState('');
-  const [betaSubmitted, setBetaSubmitted] = useState<{ mailto: string; summary: string } | null>(null);
+  const [betaSending, setBetaSending] = useState(false);
+  const [betaSubmitted, setBetaSubmitted] = useState<{ mailto: string; summary: string; sentViaApi: boolean } | null>(null);
 
   useEffect(() => {
     document.title = 'FLOW | Pocket Ledger, Savings Goals & Beta Access';
@@ -264,19 +268,56 @@ export function LandingRoute() {
     setPokeSignal((n) => n + 1);
   };
 
-  const handleBetaSubmit = (e: FormEvent) => {
+  const handleBetaSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const name = betaName.trim();
     const email = betaEmail.trim();
     if (!name || !email) return;
+
     const subject = encodeURIComponent(`FLOW Beta Tester Registration: ${name} (${betaPlatform})`);
     const body = encodeURIComponent(
       `Hi Raian,\n\nI would love to join the FLOW Beta!\n\nName: ${name}\nEmail: ${email}\nRole: ${betaRole}\nPlatform: ${betaPlatform}\nNotes / Goals: ${betaNote.trim() || 'Excited to test FLOW!'}\n`,
     );
     const mailto = `mailto:${CREATOR_EMAIL}?subject=${subject}&body=${body}`;
+
+    if (WEB3FORMS_ACCESS_KEY) {
+      setBetaSending(true);
+      try {
+        const res = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            access_key: WEB3FORMS_ACCESS_KEY,
+            subject: `FLOW Beta Tester Registration: ${name} (${betaPlatform})`,
+            from_name: 'FLOW Beta Landing Page',
+            name,
+            email,
+            role: betaRole,
+            platform: betaPlatform,
+            message: betaNote.trim() || 'Excited to test FLOW!',
+          }),
+        });
+        const json = (await res.json()) as { success?: boolean };
+        if (json.success) {
+          setBetaSubmitted({
+            mailto,
+            sentViaApi: true,
+            summary: `Thanks, ${name}! Your beta request (${email} · ${betaPlatform}) was sent directly to Raian. Watch your inbox for your invite!`,
+          });
+          setExpression('smile');
+          return;
+        }
+      } catch {
+        // Fall back to mailto below
+      } finally {
+        setBetaSending(false);
+      }
+    }
+
     setBetaSubmitted({
       mailto,
-      summary: `Thanks, ${name}! We prepared your beta invite request for ${email} (${betaPlatform}). Click below to send it to Raian right away.`,
+      sentViaApi: false,
+      summary: `Thanks, ${name}! Your beta invite request for ${email} (${betaPlatform}) is ready. Click below to send it to Raian right away.`,
     });
     setExpression('smile');
     window.location.href = mailto;
@@ -533,8 +574,22 @@ export function LandingRoute() {
                 </div>
               </div>
 
-              {/* Center: Live Flowy 3D Model Canvas */}
-              <div className="flow-3d-stage" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {/* Center: Live Flowy 3D Model Canvas with Skeleton Loader */}
+              <div
+                className={`flow-3d-stage ${modelReady ? 'is-3d-ready' : ''}`}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <div className="flow-3d-skeleton" role="status" aria-live="polite" aria-hidden={modelReady}>
+                  <div className="skeleton-mascot-shape" aria-hidden="true">
+                    <div className="skeleton-fin" />
+                    <div className="skeleton-body" />
+                    <div className="skeleton-suit" />
+                  </div>
+                  <div className="skeleton-caption">
+                    <span className="skeleton-spinner" aria-hidden="true" />
+                    <span>Loading 3D Flow...</span>
+                  </div>
+                </div>
                 <FlowLiveCharacter
                   expression={expression}
                   fishColor={fishColor}
@@ -542,6 +597,7 @@ export function LandingRoute() {
                   size={295}
                   interactive
                   pokeSignal={pokeSignal}
+                  onReady={() => setModelReady(true)}
                 />
                 <span className="flow-3d-badge">Live 3D · Drag or tap</span>
               </div>
@@ -981,7 +1037,7 @@ export function LandingRoute() {
               </div>
 
               <div className="founder-sig">
-                <img src={creatorIconImg} alt="Raian Lee D. Vallejo hand-drawn Go with the FLOW icon" width={52} height={52} />
+                <img src={creatorIconImg} alt="Raian Lee D. Vallejo hand-drawn Go with the FLOW icon" width={52} height={52} loading="lazy" decoding="async" />
                 <div>
                   <strong>Raian Lee D. Vallejo</strong>
                   <span>Student, Business Owner &amp; Creator of FLOW</span>
@@ -1025,7 +1081,7 @@ export function LandingRoute() {
 
           <div className="screens-showcase">
             <div className="screen-frame">
-              <img className="screen-preview-img" src={screenData.img} alt={screenData.alt} />
+              <img className="screen-preview-img" src={screenData.img} alt={screenData.alt} loading="lazy" decoding="async" />
             </div>
 
             <div className="screen-details">
@@ -1120,8 +1176,8 @@ export function LandingRoute() {
                     <textarea id="beta-note" rows={2} value={betaNote} onChange={(e) => setBetaNote(e.target.value)} placeholder="e.g. Tracking daily spending & saving for my business inventory..." />
                   </div>
 
-                  <button type="submit" className="btn btn--primary" style={{ width: '100%', padding: '13px 20px' }}>
-                    Register as Beta Tester &amp; Send Email
+                  <button type="submit" disabled={betaSending} className="btn btn--primary" style={{ width: '100%', padding: '13px 20px' }}>
+                    {betaSending ? 'Sending registration...' : 'Register as Beta Tester'}
                   </button>
                 </form>
               ) : (
@@ -1129,9 +1185,11 @@ export function LandingRoute() {
                   <h3>You’re on the FLOW Beta list!</h3>
                   <p>{betaSubmitted.summary}</p>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                    <a className="btn btn--primary" href={betaSubmitted.mailto}>
-                      Open Email to Send Registration
-                    </a>
+                    {!betaSubmitted.sentViaApi ? (
+                      <a className="btn btn--primary" href={betaSubmitted.mailto}>
+                        Open Email to Send Registration
+                      </a>
+                    ) : null}
                     <button
                       type="button"
                       className="btn btn--ghost"
