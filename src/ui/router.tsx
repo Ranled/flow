@@ -17,12 +17,14 @@ import { ChatRoute } from './routes/chat';
 import { SettingsRoute } from './routes/settings';
 import { WelcomeRoute } from './routes/welcome';
 import { LandingRoute } from './routes/landing';
+import { IntroDemoRoute } from './routes/intro-demo';
 
 const isNativeApp = isStandaloneOrNativeApp();
 
 export const router = createBrowserRouter([
   { path: '/welcome', element: <WelcomeRoute /> },
   { path: '/landing', element: <LandingRoute /> },
+  { path: '/intro-demo', element: <IntroDemoRoute /> },
   ...(isNativeApp ? [] : [{ path: '/', element: <LandingRoute /> }]),
   {
     element: <AppShell />,

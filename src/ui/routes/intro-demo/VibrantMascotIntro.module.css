@@ -1,0 +1,656 @@
+/*
+ * VibrantMascotIntro.module.css
+ * Vibrant Orange · Yellow · White FLOW intro inspired by the fluid white-line wave split reference.
+ */
+
+.stage {
+  --s: var(--intro-speed, 1);
+
+  /* Mood 1: Sunlit White & Cream Top -> Vibrant Yellow & Tangerine Orange Wave Bottom */
+  --bg-top-gradient: linear-gradient(180deg, #ffffff 0%, #fffaf0 52%, #fff1cc 100%);
+  --glow-top: rgba(255, 206, 68, 0.44);
+  --glow-mid: rgba(255, 136, 36, 0.22);
+  --badge-bg: rgba(255, 122, 24, 0.11);
+  --badge-border: rgba(255, 122, 24, 0.24);
+  --badge-ink: #c24b05;
+  --title-ink: #1e130c;
+  --title-dot: #ff6b14;
+  --subtitle-ink: #d95609;
+  --tagline-ink: #5e493b;
+  --halo-bg: radial-gradient(circle, rgba(255, 212, 74, 0.62) 0%, rgba(255, 152, 46, 0.22) 56%, transparent 74%);
+  --halo-ring: rgba(255, 148, 38, 0.24);
+  --wave-back: #ffca3a;
+  --wave-front: #ff6e1a;
+  --wave-line: #ffffff;
+  --cta-bg: #ffffff;
+  --cta-ink: #1e130c;
+  --cta-bubble-bg: #ff6e1a;
+  --cta-bubble-ink: #ffffff;
+  --footer-ink: rgba(255, 255, 255, 0.92);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-top-gradient);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Mood 2: Full Tangerine-Gold Sunset Top -> Luminous White & Marigold Wave Bottom */
+.mood_tangerine-burst {
+  --bg-top-gradient: linear-gradient(168deg, #ff6a13 0%, #ff9324 54%, #ffd046 100%);
+  --glow-top: rgba(255, 246, 196, 0.42);
+  --glow-mid: rgba(255, 255, 255, 0.22);
+  --badge-bg: rgba(255, 255, 255, 0.22);
+  --badge-border: rgba(255, 255, 255, 0.42);
+  --badge-ink: #ffffff;
+  --title-ink: #ffffff;
+  --title-dot: #fff3b0;
+  --subtitle-ink: #fff7d6;
+  --tagline-ink: rgba(255, 255, 255, 0.9);
+  --halo-bg: radial-gradient(circle, rgba(255, 255, 255, 0.56) 0%, rgba(255, 232, 138, 0.24) 58%, transparent 74%);
+  --halo-ring: rgba(255, 255, 255, 0.36);
+  --wave-back: #ffe17d;
+  --wave-front: #ffffff;
+  --wave-line: #fff7db;
+  --cta-bg: #ff6a13;
+  --cta-ink: #ffffff;
+  --cta-bubble-bg: #ffffff;
+  --cta-bubble-ink: #ff6a13;
+  --footer-ink: #7d5336;
+}
+
+.paused,
+.paused * {
+  animation-play-state: paused !important;
+}
+
+/* =========================================================
+   BEAT 1: Opening Liquid Orange-Gold Tide Sweep
+   ========================================================= */
+.openingWaveSweep {
+  position: absolute;
+  inset: -10% -10% 0 -10%;
+  background: linear-gradient(180deg, #ff6a13 0%, #ffa028 60%, #ffd44d 100%);
+  z-index: 20;
+  transform: translateY(0%);
+  border-radius: 0 0 44% 44% / 0 0 8% 8%;
+  animation: openingSweepDown calc(0.85s / var(--s)) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(0.08s / var(--s)) forwards;
+  pointer-events: none;
+}
+
+@keyframes openingSweepDown {
+  0% {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(108%);
+    opacity: 0;
+  }
+}
+
+/* Ambient Sunlit Glows */
+.sunGlowTop {
+  position: absolute;
+  top: -72px;
+  right: -52px;
+  width: 240px;
+  height: 240px;
+  border-radius: 999px;
+  background: radial-gradient(circle, var(--glow-top) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sunGlowMid {
+  position: absolute;
+  top: 26%;
+  left: -68px;
+  width: 210px;
+  height: 210px;
+  border-radius: 999px;
+  background: radial-gradient(circle, var(--glow-mid) 0%, transparent 72%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Floating Sparkles */
+.sparkleLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sparkleDot {
+  position: absolute;
+  border-radius: 999px;
+  background: #ffba26;
+  opacity: 0;
+  animation: sparkleTwinkle calc(2.8s / var(--s)) ease-in-out infinite;
+}
+
+.mood_tangerine-burst .sparkleDot {
+  background: #ffffff;
+}
+
+.sp1 {
+  top: 16%;
+  left: 16%;
+  width: 7px;
+  height: 7px;
+  animation-delay: calc(0.9s / var(--s));
+}
+.sp2 {
+  top: 22%;
+  right: 15%;
+  width: 9px;
+  height: 9px;
+  animation-delay: calc(1.3s / var(--s));
+}
+.sp3 {
+  top: 46%;
+  left: 11%;
+  width: 6px;
+  height: 6px;
+  animation-delay: calc(1.7s / var(--s));
+}
+.sp4 {
+  top: 44%;
+  right: 12%;
+  width: 7px;
+  height: 7px;
+  animation-delay: calc(2.1s / var(--s));
+}
+
+@keyframes sparkleTwinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.15);
+  }
+}
+
+/* =========================================================
+   UPPER CONTENT ZONE (Badge + Mascot + Typography)
+   ========================================================= */
+.heroContent {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 52px 24px 128px;
+  text-align: center;
+}
+
+.topBadgeWrap {
+  opacity: 0;
+  transform: translateY(-10px);
+  animation: fadeSlideDown calc(0.55s / var(--s)) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(0.82s / var(--s)) forwards;
+}
+
+.topBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--badge-bg);
+  border: 1px solid var(--badge-border);
+  color: var(--badge-ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+}
+
+@keyframes fadeSlideDown {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+   BEAT 2: MASCOT ARENA & ORBITING PESO COINS
+   ========================================================= */
+.mascotArena {
+  position: relative;
+  width: 210px;
+  height: 192px;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mascotHalo {
+  position: absolute;
+  width: 196px;
+  height: 196px;
+  border-radius: 999px;
+  background: var(--halo-bg);
+  opacity: 0;
+  transform: scale(0.65);
+  animation: haloPop calc(0.75s / var(--s)) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(0.8s / var(--s)) forwards;
+}
+
+.mascotRing {
+  position: absolute;
+  width: 162px;
+  height: 162px;
+  border-radius: 999px;
+  border: 1.5px dashed var(--halo-ring);
+  opacity: 0;
+  animation:
+    haloPop calc(0.75s / var(--s)) cubic-bezier(0.22, 1, 0.36, 1)
+      calc(0.95s / var(--s)) forwards,
+    slowSpin calc(22s / var(--s)) linear infinite;
+}
+
+@keyframes haloPop {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes slowSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mascotPopWrap {
+  position: relative;
+  z-index: 4;
+  width: 158px;
+  height: 158px;
+  opacity: 0;
+  transform: translateY(26px) scale(0.62);
+  animation: mascotBounceIn calc(0.86s / var(--s)) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(0.88s / var(--s)) forwards;
+}
+
+@keyframes mascotBounceIn {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.62, 0.78);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.06, 0.95);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(3px) scale(0.97, 1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+.mascotFloatWrap {
+  width: 100%;
+  height: 100%;
+  animation: mascotGentleFloat calc(3.2s / var(--s)) ease-in-out
+    calc(1.7s / var(--s)) infinite;
+}
+
+@keyframes mascotGentleFloat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(2deg);
+  }
+}
+
+.mascotImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 20px rgba(204, 84, 12, 0.22));
+}
+
+.mascotShadow {
+  position: absolute;
+  bottom: 8px;
+  width: 96px;
+  height: 14px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse, rgba(196, 86, 14, 0.24) 0%, transparent 72%);
+  opacity: 0;
+  animation:
+    haloPop calc(0.6s / var(--s)) ease calc(1.05s / var(--s)) forwards,
+    shadowPulse calc(3.2s / var(--s)) ease-in-out calc(1.7s / var(--s)) infinite;
+}
+
+@keyframes shadowPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(0.82);
+    opacity: 0.52;
+  }
+}
+
+/* Orbiting Philippine Peso Coins */
+.coinOrbit {
+  position: absolute;
+  z-index: 5;
+  opacity: 0;
+}
+
+.coinSvg {
+  display: block;
+  filter: drop-shadow(0 4px 8px rgba(176, 78, 8, 0.24));
+}
+
+.coinRim {
+  fill: #e08200;
+}
+.coinFace {
+  fill: #ffd447;
+}
+.coinInnerRing {
+  stroke: #b86200;
+  opacity: 0.45;
+}
+.coinGlyph {
+  stroke: #9c4700;
+}
+
+.coinFloat1 {
+  top: 14px;
+  left: 8px;
+  animation:
+    coinPopIn calc(0.6s / var(--s)) cubic-bezier(0.34, 1.56, 0.64, 1)
+      calc(1.18s / var(--s)) forwards,
+    coinBobA calc(3.1s / var(--s)) ease-in-out calc(1.78s / var(--s)) infinite;
+}
+
+.coinFloat2 {
+  top: 22px;
+  right: 14px;
+  animation:
+    coinPopIn calc(0.6s / var(--s)) cubic-bezier(0.34, 1.56, 0.64, 1)
+      calc(1.32s / var(--s)) forwards,
+    coinBobB calc(2.7s / var(--s)) ease-in-out calc(1.92s / var(--s)) infinite;
+}
+
+.coinFloat3 {
+  bottom: 24px;
+  right: 6px;
+  animation:
+    coinPopIn calc(0.6s / var(--s)) cubic-bezier(0.34, 1.56, 0.64, 1)
+      calc(1.42s / var(--s)) forwards,
+    coinBobA calc(3.4s / var(--s)) ease-in-out calc(2.02s / var(--s)) infinite;
+}
+
+.coinFloat4 {
+  bottom: 34px;
+  left: 16px;
+  animation:
+    coinPopIn calc(0.6s / var(--s)) cubic-bezier(0.34, 1.56, 0.64, 1)
+      calc(1.52s / var(--s)) forwards,
+    coinBobB calc(2.9s / var(--s)) ease-in-out calc(2.12s / var(--s)) infinite;
+}
+
+@keyframes coinPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.25) translateY(14px) rotate(-22deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes coinBobA {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(6deg);
+  }
+}
+
+@keyframes coinBobB {
+  0%,
+  100% {
+    transform: translateY(0) rotate(5deg);
+  }
+  50% {
+    transform: translateY(7px) rotate(-6deg);
+  }
+}
+
+/* =========================================================
+   BEAT 3: TYPOGRAPHY BLOCK
+   ========================================================= */
+.copyBlock {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.brandTitle {
+  margin: 0;
+  font-family: 'Epilogue', 'Plus Jakarta Sans', sans-serif;
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  color: var(--title-ink);
+  opacity: 0;
+  transform: translateY(14px);
+  animation: copyRise calc(0.62s / var(--s)) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(1.58s / var(--s)) forwards;
+}
+
+.brandDot {
+  color: var(--title-dot);
+}
+
+.brandSubtitle {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--subtitle-ink);
+  opacity: 0;
+  transform: translateY(12px);
+  animation: copyRise calc(0.58s / var(--s)) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(1.76s / var(--s)) forwards;
+}
+
+.brandTagline {
+  margin: 4px 0 0;
+  max-width: 248px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.48;
+  color: var(--tagline-ink);
+  opacity: 0;
+  transform: translateY(10px);
+  animation: copyRise calc(0.58s / var(--s)) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(1.94s / var(--s)) forwards;
+}
+
+@keyframes copyRise {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+   LOWER FLUID WAVE SPLIT (Reference #2 Signature White-Line Wave)
+   ========================================================= */
+.waveSplitLayer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 31%;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateY(36%);
+  opacity: 0;
+  animation: waveRiseIn calc(0.95s / var(--s)) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(0.42s / var(--s)) forwards;
+}
+
+@keyframes waveRiseIn {
+  to {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+}
+
+.waveBackTrack,
+.waveFrontTrack {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 200%;
+  height: 100%;
+  display: flex;
+}
+
+.waveBackTrack {
+  bottom: 12px;
+  animation: waveTravelReverse calc(7.4s / var(--s)) linear infinite;
+}
+
+.waveFrontTrack {
+  animation: waveTravelForward calc(5.2s / var(--s)) linear infinite;
+}
+
+@keyframes waveTravelForward {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes waveTravelReverse {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.waveSvg {
+  width: 50%;
+  height: 100%;
+  flex-shrink: 0;
+  display: block;
+}
+
+.waveBackFill {
+  fill: var(--wave-back);
+  opacity: 0.92;
+}
+
+.waveFrontFill {
+  fill: var(--wave-front);
+}
+
+/* Crisp white undulating dividing line — the signature visual hook from Reference #2 */
+.waveWhiteLine {
+  stroke: var(--wave-line);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+/* =========================================================
+   BEAT 4: BOTTOM CTA INSIDE THE VIBRANT WAVE
+   ========================================================= */
+.bottomWaveCta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+  opacity: 0;
+  transform: translateY(16px);
+  animation: copyRise calc(0.6s / var(--s)) cubic-bezier(0.22, 1, 0.36, 1)
+    calc(2.38s / var(--s)) forwards;
+}
+
+.ctaPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 18px;
+  border-radius: 999px;
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(138, 48, 0, 0.2);
+}
+
+.ctaIconBubble {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--cta-bubble-bg);
+  color: var(--cta-bubble-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.footerCaption {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--footer-ink);
+}
