@@ -1,3 +1,4 @@
+import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { getAppHomePath, isStandaloneOrNativeApp } from '../core/appEnv';
 import { AppShell } from './shell/AppShell';
@@ -16,16 +17,44 @@ import { AquariumRoute } from './routes/aquarium';
 import { ChatRoute } from './routes/chat';
 import { SettingsRoute } from './routes/settings';
 import { WelcomeRoute } from './routes/welcome';
-import { LandingRoute } from './routes/landing';
 import { IntroDemoRoute } from './routes/intro-demo';
+
+const LandingRoute = lazy(() =>
+  import('./routes/landing').then((m) => ({ default: m.LandingRoute })),
+);
+const BetaRegisterRoute = lazy(() =>
+  import('./routes/beta').then((m) => ({ default: m.BetaRegisterRoute })),
+);
+
+function withLazy(node: ReactNode) {
+  return (
+    <Suspense
+      fallback={
+        <div
+          style={{
+            minHeight: '40vh',
+            backgroundColor: 'var(--bg-page)',
+          }}
+          aria-busy="true"
+        />
+      }
+    >
+      {node}
+    </Suspense>
+  );
+}
 
 const isNativeApp = isStandaloneOrNativeApp();
 
 export const router = createBrowserRouter([
   { path: '/welcome', element: <WelcomeRoute /> },
-  { path: '/landing', element: <LandingRoute /> },
+  { path: '/landing', element: withLazy(<LandingRoute />) },
+  { path: '/beta', element: withLazy(<BetaRegisterRoute />) },
+  { path: '/register', element: <Navigate to="/beta" replace /> },
+  { path: '/join', element: <Navigate to="/beta" replace /> },
+  { path: '/beta-tester', element: <Navigate to="/beta" replace /> },
   { path: '/intro-demo', element: <IntroDemoRoute /> },
-  ...(isNativeApp ? [] : [{ path: '/', element: <LandingRoute /> }]),
+  ...(isNativeApp ? [] : [{ path: '/', element: withLazy(<LandingRoute />) }]),
   {
     element: <AppShell />,
     children: [

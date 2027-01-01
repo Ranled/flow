@@ -279,6 +279,18 @@ a {
   background: var(--bg-tint);
   color: var(--brand-orange-deep);
   border: 1px solid var(--border-orange);
+  transition: transform 140ms var(--ease-out), border-color 150ms ease, background-color 150ms ease;
+}
+
+.pill-badge:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pill-badge:hover {
+    border-color: var(--brand-orange);
+    transform: translateY(-1px);
+  }
 }
 
 .pill-badge--ios {
@@ -1760,6 +1772,17 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  transition: transform 140ms var(--ease-out), background-color 150ms ease, border-color 150ms ease;
+}
+
+.platform-pill:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .platform-pill:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .platform-pill--android {

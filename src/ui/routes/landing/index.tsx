@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import type { FishColorId, SuitColorId } from '../../../core/types';
 import { FlowLiveCharacter, type FlowExpression } from '../../mascot/FlowLiveCharacter';
+import { BetaRegistrationForm } from '../beta/BetaRegistrationForm';
+import { CREATOR_EMAIL } from '../beta/betaRegistration';
 import flowIconImg from './assets/flow-icon.png';
 import creatorIconImg from './assets/creator-icon.png';
 import mascotCoachImg from './assets/flow-3d-coach.png';
@@ -14,12 +17,6 @@ import chatAiImg from './assets/chat-ai-phone.png';
 import aquariumImg from './assets/aquarium-phone.png';
 import homeMonoImg from './assets/home-monochrome-phone.png';
 import './LandingRoute.css';
-
-const CREATOR_EMAIL = 'vallejoraianlee@gmail.com';
-// Public Web3Forms access key (reads VITE_WEB3FORMS_ACCESS_KEY if set in Vercel, otherwise uses default public key)
-const WEB3FORMS_ACCESS_KEY =
-  (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined)?.trim() ||
-  '3ee8b10b-a322-4ebb-9d1a-3835608ab9d3';
 
 const FISH_OPTIONS: ReadonlyArray<{
   id: FishColorId;
@@ -183,7 +180,13 @@ export function LandingRoute() {
     typeof window !== 'undefined' && window.innerWidth < 480 ? 236 : 295,
   );
   const [activeAvatarIdx, setActiveAvatarIdx] = useState(0);
-  const [landingTheme, setLandingTheme] = useState<'default' | 'monochrome'>('default');
+  const [landingTheme, setLandingTheme] = useState<'default' | 'monochrome'>(() => {
+    try {
+      return localStorage.getItem('flow:landing-theme') === 'monochrome' ? 'monochrome' : 'default';
+    } catch {
+      return 'default';
+    }
+  });
   const [privacyBlur, setPrivacyBlur] = useState(false);
   const [currencyIdx, setCurrencyIdx] = useState(0);
   const [featureSearch, setFeatureSearch] = useState('');
@@ -206,14 +209,17 @@ export function LandingRoute() {
   const [newGoalTarget, setNewGoalTarget] = useState('10000');
   const [newGoalSaved, setNewGoalSaved] = useState('1500');
 
-  // Beta registration form
-  const [betaName, setBetaName] = useState('');
-  const [betaEmail, setBetaEmail] = useState('');
-  const [betaRole, setBetaRole] = useState('Student & Business Owner');
-  const [betaPlatform, setBetaPlatform] = useState('Android Beta');
-  const [betaNote, setBetaNote] = useState('');
-  const [betaSending, setBetaSending] = useState(false);
-  const [betaSubmitted, setBetaSubmitted] = useState<{ mailto: string; summary: string; sentViaApi: boolean } | null>(null);
+  const toggleLandingTheme = () => {
+    setLandingTheme((prev) => {
+      const next = prev === 'monochrome' ? 'default' : 'monochrome';
+      try {
+        localStorage.setItem('flow:landing-theme', next);
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     document.title = 'FLOW | Pocket Ledger, Savings Goals & Beta Access';
@@ -276,61 +282,6 @@ export function LandingRoute() {
     setPokeSignal((n) => n + 1);
   };
 
-  const handleBetaSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    const name = betaName.trim();
-    const email = betaEmail.trim();
-    if (!name || !email) return;
-
-    const subject = encodeURIComponent(`FLOW Beta Tester Registration: ${name} (${betaPlatform})`);
-    const body = encodeURIComponent(
-      `Hi Raian,\n\nI would love to join the FLOW Beta!\n\nName: ${name}\nEmail: ${email}\nRole: ${betaRole}\nPlatform: ${betaPlatform}\nNotes / Goals: ${betaNote.trim() || 'Excited to test FLOW!'}\n`,
-    );
-    const mailto = `mailto:${CREATOR_EMAIL}?subject=${subject}&body=${body}`;
-
-    if (WEB3FORMS_ACCESS_KEY) {
-      setBetaSending(true);
-      try {
-        const res = await fetch('https://api.web3forms.com/submit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({
-            access_key: WEB3FORMS_ACCESS_KEY,
-            subject: `FLOW Beta Tester Registration: ${name} (${betaPlatform})`,
-            from_name: 'FLOW Beta Landing Page',
-            name,
-            email,
-            role: betaRole,
-            platform: betaPlatform,
-            message: betaNote.trim() || 'Excited to test FLOW!',
-          }),
-        });
-        const json = (await res.json()) as { success?: boolean };
-        if (json.success) {
-          setBetaSubmitted({
-            mailto,
-            sentViaApi: true,
-            summary: `Thanks, ${name}! Your beta request (${email} · ${betaPlatform}) was sent directly to Raian. Watch your inbox for your invite!`,
-          });
-          setExpression('smile');
-          return;
-        }
-      } catch {
-        // Fall back to mailto below
-      } finally {
-        setBetaSending(false);
-      }
-    }
-
-    setBetaSubmitted({
-      mailto,
-      sentViaApi: false,
-      summary: `Thanks, ${name}! Your beta invite request for ${email} (${betaPlatform}) is ready. Click below to send it to Raian right away.`,
-    });
-    setExpression('smile');
-    window.location.href = mailto;
-  };
-
   const filteredFeatures = FEATURE_ROWS.filter(
     (f) => !featureSearch.trim() || f.name.toLowerCase().includes(featureSearch.trim().toLowerCase()) || f.tag.toLowerCase().includes(featureSearch.trim().toLowerCase()),
   );
@@ -368,16 +319,16 @@ export function LandingRoute() {
               <a className="rail-btn" href="#screens" title="App Screens" aria-label="App Screens">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" /><line x1="12" y1="18" x2="12.01" y2="18" /></svg>
               </a>
-              <a className="rail-btn" href="#beta-register" title="Join Beta Testers" aria-label="Join Beta Testers">
+              <Link className="rail-btn" to="/beta" title="Join Beta Testers" aria-label="Join Beta Testers">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 2L11 13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>
-              </a>
+              </Link>
             </nav>
 
             <div className="rail-footer">
               <button
                 type="button"
                 className="theme-pill-vertical"
-                onClick={() => setLandingTheme((t) => (t === 'monochrome' ? 'default' : 'monochrome'))}
+                onClick={toggleLandingTheme}
                 title="Toggle Vibrant Orange / Monochrome Ink"
                 aria-label="Toggle app theme between Vibrant Orange and Monochrome"
               >
@@ -412,11 +363,13 @@ export function LandingRoute() {
             </div>
 
             <div className="topbar-actions">
-              <span className="pill-badge">
+              <Link className="pill-badge" to="/beta?platform=android">
                 <span className="status-dot" aria-hidden="true" />
                 Android Beta Open
-              </span>
-              <span className="pill-badge pill-badge--ios">iOS · Coming Soon</span>
+              </Link>
+              <Link className="pill-badge pill-badge--ios" to="/beta?platform=ios">
+                iOS · Coming Soon
+              </Link>
               <a className="creator-chip" href="#story">
                 <span>Raian Lee D. Vallejo</span>
                 <img src={creatorIconImg} alt="Raian Lee D. Vallejo icon" width={28} height={28} />
@@ -465,10 +418,10 @@ export function LandingRoute() {
               </div>
 
               <div className="filter-ctas">
-                <a className="btn btn--primary" href="#beta-register">
+                <Link className="btn btn--primary" to="/beta">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2L11 13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>
-                  Try Now · Join Beta
-                </a>
+                  Become a Beta Tester
+                </Link>
               </div>
             </div>
 
@@ -557,7 +510,7 @@ export function LandingRoute() {
                   <button
                     type="button"
                     className={`mini-toggle ${landingTheme === 'monochrome' ? 'is-active' : ''}`}
-                    onClick={() => setLandingTheme((t) => (t === 'monochrome' ? 'default' : 'monochrome'))}
+                    onClick={toggleLandingTheme}
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" /></svg>
                     <span>{landingTheme === 'monochrome' ? 'Monochrome Ink' : 'Vibrant Orange'}</span>
@@ -772,9 +725,9 @@ export function LandingRoute() {
                   <div className="beta-visual-foot">
                     <div>
                       <strong>Test FLOW Early</strong>
-                      <span>Invite beta, no public APK</span>
+                      <span>20-sec beta sign-up</span>
                     </div>
-                    <a className="beta-mini-btn" href="#beta-register">Try Now</a>
+                    <Link className="beta-mini-btn" to="/beta">Join Beta</Link>
                   </div>
                 </div>
               </section>
@@ -818,7 +771,7 @@ export function LandingRoute() {
                     <img src={av.img} alt={av.alt} width={40} height={40} />
                   </button>
                 ))}
-                <a className="avatar-more" href="#beta-register" title="Join Beta Testers" aria-label="Join Beta Testers">+</a>
+                <Link className="avatar-more" to="/beta" title="Join Beta Testers" aria-label="Join Beta Testers">+</Link>
               </div>
             </section>
 
@@ -860,10 +813,10 @@ export function LandingRoute() {
               </div>
               <div className="beta-dark-body">
                 <h3>Become a Beta Tester</h3>
-                <p>Get early access via email and help shape FLOW before public launch.</p>
-                <a className="btn btn--primary" href="#beta-register" style={{ width: '100%' }}>
+                <p>Sign up in 20 seconds on our dedicated registration page and help shape FLOW.</p>
+                <Link className="btn btn--primary" to="/beta" style={{ width: '100%' }}>
                   Register for Beta
-                </a>
+                </Link>
               </div>
             </section>
           </aside>
@@ -1135,84 +1088,25 @@ export function LandingRoute() {
               </p>
 
               <div className="platform-pills">
-                <span className="platform-pill platform-pill--android">
+                <Link className="platform-pill platform-pill--android" to="/beta?platform=android">
                   <span className="status-dot" aria-hidden="true" />
                   Android Beta · Accepting Testers
-                </span>
-                <span className="platform-pill platform-pill--ios">
+                </Link>
+                <Link className="platform-pill platform-pill--ios" to="/beta?platform=ios">
                   iOS · Coming Soon (Join Waitlist)
-                </span>
+                </Link>
               </div>
             </div>
 
             <div className="beta-form-card">
-              {!betaSubmitted ? (
-                <form className="beta-form" onSubmit={handleBetaSubmit}>
-                  <div className="form-row-2">
-                    <div className="field">
-                      <label htmlFor="beta-name">Your Name</label>
-                      <input id="beta-name" type="text" value={betaName} onChange={(e) => setBetaName(e.target.value)} placeholder="e.g. Alex Santos" required />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="beta-email">Email Address</label>
-                      <input id="beta-email" type="email" value={betaEmail} onChange={(e) => setBetaEmail(e.target.value)} placeholder="you@example.com" required />
-                    </div>
-                  </div>
-
-                  <div className="form-row-2">
-                    <div className="field">
-                      <label htmlFor="beta-role">How will you use FLOW?</label>
-                      <select id="beta-role" value={betaRole} onChange={(e) => setBetaRole(e.target.value)}>
-                        <option value="Student & Business Owner">Student &amp; Business Owner</option>
-                        <option value="Student">Student (Allowance &amp; Savings Goals)</option>
-                        <option value="Business Owner">Business Owner (Separate Ledgers)</option>
-                        <option value="Personal Finance">Personal Wallet &amp; Savings Goals</option>
-                      </select>
-                    </div>
-                    <div className="field">
-                      <label htmlFor="beta-platform">Platform</label>
-                      <select id="beta-platform" value={betaPlatform} onChange={(e) => setBetaPlatform(e.target.value)}>
-                        <option value="Android Beta">Android Beta (Invite Now)</option>
-                        <option value="iOS Waitlist (Coming Soon)">iOS (Coming Soon Waitlist)</option>
-                        <option value="Android Tablet + Phone">Android Tablet &amp; Phone</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="field">
-                    <label htmlFor="beta-note">What savings goal or feature are you most excited for? (Optional)</label>
-                    <textarea id="beta-note" rows={2} value={betaNote} onChange={(e) => setBetaNote(e.target.value)} placeholder="e.g. Tracking daily spending & saving for my business inventory..." />
-                  </div>
-
-                  <button type="submit" disabled={betaSending} className="btn btn--primary" style={{ width: '100%', padding: '13px 20px' }}>
-                    {betaSending ? 'Sending registration...' : 'Register as Beta Tester'}
-                  </button>
-                </form>
-              ) : (
-                <div className="beta-success">
-                  <h3>You’re on the FLOW Beta list!</h3>
-                  <p>{betaSubmitted.summary}</p>
-                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                    {!betaSubmitted.sentViaApi ? (
-                      <a className="btn btn--primary" href={betaSubmitted.mailto}>
-                        Open Email to Send Registration
-                      </a>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="btn btn--ghost"
-                      onClick={() => {
-                        setBetaName('');
-                        setBetaEmail('');
-                        setBetaNote('');
-                        setBetaSubmitted(null);
-                      }}
-                    >
-                      Register another email
-                    </button>
-                  </div>
-                </div>
-              )}
+              <BetaRegistrationForm
+                variant="compact"
+                idPrefix="landing-beta"
+                onSuccess={() => {
+                  setExpression('smile');
+                  setPokeSignal((n) => n + 1);
+                }}
+              />
             </div>
           </div>
         </section>
@@ -1227,7 +1121,8 @@ export function LandingRoute() {
             <a href="#savings-goals">Savings Goals</a>
             <a href="#features-highlight">Features</a>
             <a href="#story">Why FLOW</a>
-            <a href="#beta-register">Join Beta</a>
+            <Link to="/beta">Join Beta</Link>
+            <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>
             <a href={`mailto:${CREATOR_EMAIL}`}>{CREATOR_EMAIL}</a>
           </nav>
         </footer>
@@ -1249,9 +1144,9 @@ export function LandingRoute() {
             <h3 id="icon-modal-title">Official FLOW App Icon</h3>
             <p>The final glossy orange FLOW icon you will see on your home screen on Android Beta and Web (iOS Coming Soon).</p>
             <div style={{ display: 'flex', gap: 10, width: '100%' }}>
-              <a className="btn btn--primary" href="#beta-register" onClick={() => setIconModalOpen(false)} style={{ flex: 1 }}>
+              <Link className="btn btn--primary" to="/beta" onClick={() => setIconModalOpen(false)} style={{ flex: 1 }}>
                 Join Beta
-              </a>
+              </Link>
               <button type="button" className="btn btn--ghost" onClick={() => setIconModalOpen(false)}>
                 Close
               </button>
